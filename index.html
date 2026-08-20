@@ -930,8 +930,66 @@
   @media(max-width:1000px){
     .layout{grid-template-columns:1fr;}
     .sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap;}
+    .nav-section{margin:0 10px 0 0;padding:0;border:none;display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
     .grid-3,.grid-4,.grid-2{grid-template-columns:1fr;}
     .week-grid{grid-template-columns:1fr;}
+  }
+
+  /* ---------- Phone (≤640px): the sidebar becomes a horizontally-scrollable strip
+     instead of a wrapped block, the top bar stacks instead of squeezing everything into
+     one row, and any remaining 7-column calendar-style grids that still show real text
+     content (not just a day number + dots) collapse to one column so nothing gets
+     unreadably squished. ---------- */
+  @media(max-width:640px){
+    html,body{overflow-x:hidden;}
+    .topbar{
+      flex-wrap:wrap;padding:10px 14px;gap:8px;row-gap:8px;
+    }
+    .identity{min-width:0;flex:1 1 auto;}
+    .identity .sub{display:none;}
+    .quicktabs{order:2;flex:0 0 auto;}
+    .quicktabs .qlabel{display:none;}
+    .qtab{width:30px;height:30px;font-size:12px;}
+    .gs-search-wrap{order:3;flex:1 1 100%;max-width:none;}
+    .search{max-width:none;padding:7px 12px;}
+
+    .main{padding:14px 14px 40px;gap:14px;}
+    .grid{gap:12px;}
+    .card{padding:14px 16px;}
+    .section-label{font-size:12.5px;}
+
+    .sidebar{
+      padding:8px 10px;gap:0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none;
+    }
+    .sidebar::-webkit-scrollbar{display:none;}
+    .nav-section{margin-right:4px;flex-wrap:nowrap;}
+    .nav-item{white-space:nowrap;padding:7px 10px;font-size:12.5px;}
+    .nav-item.nav-home{font-size:13.5px;}
+    /* Flyout submenus are absolutely positioned off a now horizontally-scrolling parent --
+       clamp width and let them open below-left so they don't run off the right edge for
+       items near the end of the strip. */
+    .nav-sub{left:auto;right:0;min-width:170px;}
+
+    /* Finance's Upcoming Income & Bills week strip has real item chips (name + amount) --
+       unlike the month grids below, it needs to stack to stay legible. */
+    .fn-sch-week{grid-template-columns:1fr;}
+    .fn-sch-day{min-height:0;}
+
+    .qk-modal{max-width:none;width:calc(100vw - 24px);}
+    .qk-overlay{padding:12px;}
+  }
+
+  /* ---------- Small phone (≤430px): month-style calendar grids (day number + a few small
+     dots, no text) still hold up at 7 columns -- just tighten spacing/type so they fit. ---------- */
+  @media(max-width:430px){
+    .month-grid{gap:4px;}
+    .month-cell{min-height:60px;padding:5px;}
+    .month-cell-num{font-size:11.5px;}
+    .fn-sch-month{gap:3px;}
+    .fn-sch-mcell{min-height:38px;padding:3px;}
+    .fn-sch-mnum{font-size:9.5px;}
+    .grid-4{grid-template-columns:repeat(2,1fr);}
   }
 </style>
 <style>
@@ -2225,6 +2283,97 @@
       navigator.serviceWorker.register('service-worker.js').catch(() => {});
     });
   }
+
+  /* ---------- Cross-device sync (Supabase) ----------
+     Every module in this app already reads/writes through plain localStorage.setItem /
+     getItem / removeItem, so instead of touching every individual module's call site,
+     this wraps those three primitives once, here, at the very top of the script:
+       - setItem/removeItem: write through to localStorage as normal (unchanged, zero risk
+         to existing logic), then mark that key "dirty" and push it to Supabase shortly
+         after (debounced, so rapid edits collapse into one request).
+       - on load: pull every key from Supabase and overwrite localStorage BEFORE any module
+         initializes (zdSyncPullAll() is awaited by the boot sequence below), so the first
+         render already reflects whatever the other device last saved.
+       - while the tab is open: poll every 15s (only while visible, to avoid burning
+         battery/data in the background); if anything actually changed, reload so every
+         module re-initializes from the now-current localStorage rather than tracking down
+         every individual render function.
+     Values are synced as opaque raw strings (whatever localStorage already holds, JSON or
+     plain text) -- no parsing/re-encoding here, so it can't drift from what each module
+     actually wrote. If Supabase is unreachable (offline, blocked, etc.) every step here
+     fails silently and the app keeps working from local data only, same as before this
+     existed. */
+  const ZD_SUPABASE_URL = 'https://mgvzugtjyxhtabahstji.supabase.co';
+  const ZD_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ndnp1Z3RqeXhodGFiYWhzdGppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyMDExNTAsImV4cCI6MjEwMjc3NzE1MH0.Ro7y2E-TEZ7sfSfCLdHoxywScmVwgtaCjP1Pxp0GAJQ';
+  const ZD_SYNC_TABLE = ZD_SUPABASE_URL + '/rest/v1/dashboard_state';
+  const ZD_SYNC_HEADERS = {
+    apikey: ZD_SUPABASE_ANON_KEY,
+    Authorization: 'Bearer ' + ZD_SUPABASE_ANON_KEY,
+    'Content-Type': 'application/json'
+  };
+  const zdNativeSetItem = Storage.prototype.setItem.bind(localStorage);
+  const zdNativeGetItem = Storage.prototype.getItem.bind(localStorage);
+  const zdNativeRemoveItem = Storage.prototype.removeItem.bind(localStorage);
+  let zdSyncDirty = new Set();
+  let zdSyncPushTimer = null;
+  let zdSyncSuppressPush = false; // true only while zdSyncPullAll() is writing pulled values back into localStorage, so that doesn't loop around and re-push them as if they were local edits
+
+  function zdSyncSchedulePush(key){
+    if(zdSyncSuppressPush) return;
+    zdSyncDirty.add(key);
+    if(zdSyncPushTimer) clearTimeout(zdSyncPushTimer);
+    zdSyncPushTimer = setTimeout(zdSyncFlushPush, 800);
+  }
+  async function zdSyncFlushPush(){
+    const keys = [...zdSyncDirty];
+    zdSyncDirty.clear();
+    if(!keys.length) return;
+    const rows = keys.map(k => ({ key: k, value: zdNativeGetItem(k), updated_at: new Date().toISOString() }));
+    try{
+      const res = await fetch(ZD_SYNC_TABLE + '?on_conflict=key', {
+        method: 'POST',
+        headers: Object.assign({}, ZD_SYNC_HEADERS, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(rows)
+      });
+      if(!res.ok) console.warn('[zdSync] push failed:', res.status, await res.text().catch(()=>''));
+      else console.log('[zdSync] pushed', keys.length, 'key(s):', keys.join(', '));
+    }catch(e){ console.warn('[zdSync] push errored (offline/blocked?):', e.message); }
+  }
+  async function zdSyncPullAll(){
+    try{
+      const res = await fetch(ZD_SYNC_TABLE + '?select=key,value', { headers: ZD_SYNC_HEADERS });
+      if(!res.ok){ console.warn('[zdSync] pull failed:', res.status, await res.text().catch(()=>'')); return false; }
+      const rows = await res.json();
+      let changed = false;
+      zdSyncSuppressPush = true;
+      rows.forEach(r=>{
+        if(r.value == null) return;
+        if(zdNativeGetItem(r.key) !== r.value){ zdNativeSetItem(r.key, r.value); changed = true; }
+      });
+      zdSyncSuppressPush = false;
+      console.log('[zdSync] pulled', rows.length, 'row(s) from remote, changed local data:', changed);
+      return changed;
+    }catch(e){
+      zdSyncSuppressPush = false;
+      console.warn('[zdSync] pull errored (offline/blocked?):', e.message);
+      return false;
+    }
+  }
+  function zdSyncStartPolling(){
+    setInterval(async ()=>{
+      if(document.visibilityState !== 'visible') return;
+      const changed = await zdSyncPullAll();
+      if(changed) location.reload();
+    }, 15000);
+  }
+  Storage.prototype.setItem = function(key, value){
+    zdNativeSetItem(key, value);
+    if(this === localStorage) zdSyncSchedulePush(key);
+  };
+  Storage.prototype.removeItem = function(key){
+    zdNativeRemoveItem(key);
+    if(this === localStorage) zdSyncSchedulePush(key); // pushes value:null (via zdNativeGetItem returning null), which zdSyncPullAll's `if(r.value == null) return` treats as "leave it" on OTHER devices rather than deleting -- acceptable for this app since removeItem is only used for two low-stakes keys (see comment at each call site), not for anything list-shaped where a stuck-around remote copy would cause real harm.
+  };
 
   /* Upcoming Bills checkboxes are re-rendered by fnRenderBills(), so this listener
      is delegated on the stable container rather than attached per-checkbox. */
@@ -8566,7 +8715,14 @@
      JS-driven with a short close delay instead of relying purely on CSS :hover, which was
      too easy to accidentally "escape" while moving the cursor from the label down into the
      menu — a brief mouseleave no longer closes it immediately. */
+  /* Hover has no equivalent on a touchscreen, so on touch devices a flyout's submenu
+     (Fitness, Lifestyle, Finances, Calendar/Journal) would otherwise never be reachable --
+     the parent item's own onclick would just navigate away immediately on the first tap.
+     Fix: on touch, the first tap on a flyout parent opens the submenu instead of
+     navigating (stopImmediatePropagation blocks that same tap's inline onclick), and only
+     a second tap -- or tapping one of the now-visible submenu items -- actually navigates. */
   function navFlyoutInit(){
+    const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     document.querySelectorAll('.nav-flyout').forEach(el=>{
       let closeTimer = null;
       el.addEventListener('mouseenter', ()=>{
@@ -8576,29 +8732,60 @@
       el.addEventListener('mouseleave', ()=>{
         closeTimer = setTimeout(()=>{ el.classList.remove('open'); closeTimer = null; }, 120);
       });
+      if(isTouch){
+        const parentItem = el.querySelector(':scope > .nav-item');
+        if(parentItem){
+          parentItem.addEventListener('click', (e)=>{
+            if(!el.classList.contains('open')){
+              e.stopImmediatePropagation();
+              document.querySelectorAll('.nav-flyout.open').forEach(other=>{ if(other!==el) other.classList.remove('open'); });
+              el.classList.add('open');
+            }
+          }, true);
+        }
+        el.querySelectorAll('.nav-sub .nav-item').forEach(subItem=>{
+          subItem.addEventListener('click', ()=>{ setTimeout(()=>el.classList.remove('open'), 50); });
+        });
+      }
     });
+    if(isTouch){
+      document.addEventListener('click', (e)=>{
+        document.querySelectorAll('.nav-flyout.open').forEach(el=>{
+          if(!el.contains(e.target)) el.classList.remove('open');
+        });
+      });
+    }
   }
 
-  /* ---------- boot ---------- */
-  document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
-  loadHomeDaily();
-  ltInitLifestyle();
-  flInitDiet();
-  initHomeWeather();
-  fnInitFinance();
-  clInit();
-  chInit();
-  hyInit();
-  hbInit();
-  tdInit();
-  grInit();
-  dcInit();
-  navFlyoutInit();
-  lkInit();
-  lkShortcutInit();
-  jnInit();
-  nwInit();
-  gsInit();
+  /* ---------- boot ----------
+     Waits on the initial Supabase pull (zdSyncPullAll, defined above) before any module
+     reads localStorage, so the very first render already reflects whatever the other
+     device last saved rather than flashing stale/empty data and then jumping. If Supabase
+     is unreachable this resolves to false almost immediately and boot proceeds exactly as
+     it always did. */
+  (async function boot(){
+    await zdSyncPullAll();
+    document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+    loadHomeDaily();
+    ltInitLifestyle();
+    flInitDiet();
+    initHomeWeather();
+    fnInitFinance();
+    clInit();
+    chInit();
+    hyInit();
+    hbInit();
+    tdInit();
+    grInit();
+    dcInit();
+    navFlyoutInit();
+    lkInit();
+    lkShortcutInit();
+    jnInit();
+    nwInit();
+    gsInit();
+    zdSyncStartPolling();
+  })();
 </script>
 
 </body>
