@@ -308,6 +308,46 @@
   .nav-sub .nav-item{font-size:12.5px;color:var(--muted);padding:7px 10px;border-radius:7px;}
   .nav-sub .nav-item.active{background:rgba(108,140,255,.12);color:var(--accent-2);box-shadow:none;}
 
+  /* ---------- Bottom nav (phone only — replaces the sidebar entirely below 640px so
+     navigation feels like a native app tab bar instead of a squeezed-down desktop sidebar).
+     Hidden by default; switched on inside the ≤640px media query below. ---------- */
+  .bottom-nav{
+    display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:var(--bg-alt);border-top:1px solid var(--border);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow:0 -6px 24px rgba(0,0,0,.28);
+  }
+  .bn-item{
+    flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    padding:6px 2px;border-radius:10px;color:var(--muted);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;user-select:none;
+    transition:color .15s ease,background .15s ease,transform .1s ease;
+  }
+  .bn-item .bn-icon{font-size:19px;line-height:1;}
+  .bn-item .bn-label{font-size:10px;font-weight:600;letter-spacing:.01em;}
+  .bn-item.active{color:var(--accent-2);}
+  .bn-item.active .bn-icon{filter:drop-shadow(0 0 6px rgba(92,225,255,.5));}
+  /* Tap feedback only where there's no real hover (touchscreens) — desktop mouse users keep
+     the existing :hover styling untouched. */
+  @media(hover:none){
+    .bn-item:active,.qtab:active,.nav-item:active{transform:scale(.93);opacity:.8;}
+  }
+
+  /* Lightweight "did the view just change" animation — showView() re-triggers this class on
+     whichever view becomes visible. Respects prefers-reduced-motion. */
+  @keyframes zdViewIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .zd-view-anim{animation:zdViewIn .22s ease;}
+  @media(prefers-reduced-motion:reduce){
+    .zd-view-anim{animation:none;}
+  }
+
+  /* ---------- "More" sheet (phone bottom nav's overflow menu) ---------- */
+  .zd-more-list{display:flex;flex-direction:column;gap:2px;}
+  .zd-more-row{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:10px;font-size:14px;color:var(--text);cursor:pointer;}
+  .zd-more-row:hover{background:var(--border-soft);}
+  @media(hover:none){ .zd-more-row:active{background:var(--border-soft);} }
+  .zd-more-icon{font-size:18px;width:22px;text-align:center;flex-shrink:0;}
+
   /* ---------- Main ---------- */
   .main{padding:22px 26px 60px;display:flex;flex-direction:column;gap:20px;min-width:0;}
   .grid{display:grid;gap:18px;min-width:0;}
@@ -550,12 +590,9 @@
   .bill-list{display:flex;flex-direction:column;}
   .bill-item{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--border);font-size:12.5px;}
   .bill-item:first-child{border-top:none;}
-  .bill-item input.bill-check{width:14px;height:14px;flex-shrink:0;accent-color:var(--green);cursor:pointer;}
   .bill-name{flex:1;font-weight:500;min-width:0;}
   .bill-due{color:var(--muted);font-size:11px;flex-shrink:0;}
   .bill-amt{font-weight:600;flex-shrink:0;}
-  .bill-item.done{opacity:.55;}
-  .bill-item.done .bill-name,.bill-item.done .bill-amt{text-decoration:line-through;}
 
   .cl-item{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-top:1px solid var(--border);font-size:13.5px;}
   .cl-item:first-child{border-top:none;}
@@ -953,23 +990,14 @@
     .gs-search-wrap{order:3;flex:1 1 100%;max-width:none;}
     .search{max-width:none;padding:7px 12px;}
 
-    .main{padding:14px 14px 40px;gap:14px;}
+    .main{padding:14px 14px 96px;gap:14px;}
     .grid{gap:12px;}
     .card{padding:14px 16px;}
     .section-label{font-size:12.5px;}
 
-    .sidebar{
-      padding:8px 10px;gap:0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
-      scrollbar-width:none;
-    }
-    .sidebar::-webkit-scrollbar{display:none;}
-    .nav-section{margin-right:4px;flex-wrap:nowrap;}
-    .nav-item{white-space:nowrap;padding:7px 10px;font-size:12.5px;}
-    .nav-item.nav-home{font-size:13.5px;}
-    /* Flyout submenus are absolutely positioned off a now horizontally-scrolling parent --
-       clamp width and let them open below-left so they don't run off the right edge for
-       items near the end of the strip. */
-    .nav-sub{left:auto;right:0;min-width:170px;}
+    /* Sidebar is replaced entirely by the fixed bottom tab bar on phone. */
+    .sidebar{display:none;}
+    .bottom-nav{display:flex;}
 
     /* Finance's Upcoming Income & Bills week strip has real item chips (name + amount) --
        unlike the month grids below, it needs to stack to stay legible. */
@@ -1345,6 +1373,19 @@
       <div class="nav-item nav-top" data-view="news" onclick="showView('news','News')">News</div>
       <div class="nav-item nav-top" data-view="documents" onclick="showView('documents','Documents')">Documents</div>
     </div>
+    <div class="nav-section">
+      <div class="nav-item nav-top" onclick="zdOpenExportModal()">⬇ Export Data (Backup)</div>
+    </div>
+  </nav>
+
+  <!-- BOTTOM NAV (phone only) -->
+  <nav class="bottom-nav" id="bottomNav">
+    <div class="bn-item active" data-bn="home" onclick="showView('home')"><span class="bn-icon">🏠</span><span class="bn-label">Home</span></div>
+    <div class="bn-item" data-bn="diet" onclick="showView('diet')"><span class="bn-icon">🍽️</span><span class="bn-label">Diet</span></div>
+    <div class="bn-item" data-bn="fitness" onclick="showView('fitness','Fitness')"><span class="bn-icon">💪</span><span class="bn-label">Fitness</span></div>
+    <div class="bn-item" data-bn="finances" onclick="showView('finances')"><span class="bn-icon">💰</span><span class="bn-label">Finances</span></div>
+    <div class="bn-item" data-bn="todo" onclick="showView('todo','To-Do')"><span class="bn-icon">✅</span><span class="bn-label">To-Do</span></div>
+    <div class="bn-item" data-bn="more" onclick="zdOpenMoreSheet()"><span class="bn-icon">☰</span><span class="bn-label">More</span></div>
   </nav>
 
   <!-- MAIN -->
@@ -1450,30 +1491,23 @@
       <div class="lk-wrap" id="hmBudgetLockWrap">
         <div class="grid grid-3">
           <div class="card">
-            <div class="card-head"><span class="card-title">This Week</span><span class="pill down" id="hmWeekPill">-$66.32</span></div>
+            <div class="card-head"><span class="card-title">Necessities</span><span class="pill" id="hmBudgetNecPill">$0.00 / $2,200.00</span></div>
             <div class="bar-row" style="margin-bottom:0;">
-              <div class="bar-top"><span class="lbl">Expenses vs income</span><span id="hmWeekBarLbl">$754.21 / $687.89</span></div>
-              <div class="bar-track"><div class="bar-fill" id="hmWeekBarFill" style="width:100%;background:var(--red);"></div></div>
+              <div class="bar-track"><div class="bar-fill" id="hmBudgetNecFill" style="width:0%;"></div></div>
             </div>
           </div>
           <div class="card">
-            <div class="card-head"><span class="card-title">This Month</span><span class="pill up" id="hmMonthPill">+$1,209.41</span></div>
+            <div class="card-head"><span class="card-title">Non-Necessities</span><span class="pill" id="hmBudgetNonPill">$0.00 / $1,000.00</span></div>
             <div class="bar-row" style="margin-bottom:0;">
-              <div class="bar-top"><span class="lbl">Expenses vs income</span><span id="hmMonthBarLbl">$3,945.50 / $5,154.91</span></div>
-              <div class="bar-track"><div class="bar-fill" id="hmMonthBarFill" style="width:77%"></div></div>
+              <div class="bar-track"><div class="bar-fill" id="hmBudgetNonFill" style="width:0%;"></div></div>
             </div>
           </div>
           <div class="card">
             <div class="card-head"><span class="card-title">Upcoming Bills</span></div>
-            <div class="bill-list" id="hmBillList">
-              <div class="bill-item"><span class="bill-name">DUI Course</span><span class="bill-due">Aug 14</span><span class="bill-amt">$300</span></div>
-              <div class="bill-item"><span class="bill-name">IID Install &amp; Fees</span><span class="bill-due">Aug 14</span><span class="bill-amt">$150</span></div>
-              <div class="bill-item"><span class="bill-name">Monthly Fine</span><span class="bill-due">Aug 21</span><span class="bill-amt">$20</span></div>
-              <div class="bill-item"><span class="bill-name">Rent</span><span class="bill-due">Sep 1</span><span class="bill-amt">$900</span></div>
-            </div>
+            <div class="bill-list" id="hmBillList"></div>
           </div>
         </div>
-        <div class="placeholder-text" style="font-size:12px;margin:-8px 0 0 2px;" id="hmSyncNote">Week/Month figures are tracked live from the Finances tab. Upcoming Bills is a manual list — ask Claude to add or remove a bill anytime.</div>
+        <div class="placeholder-text" style="font-size:12px;margin:-8px 0 0 2px;" id="hmSyncNote">Necessities/Non-Necessities and Upcoming Bills are both synced live from the Finances tab — Pay or Edit a bill here and it updates there too, and vice versa.</div>
         <div class="lk-overlay" onclick="lkPromptUnlock()">
           <div class="lk-overlay-icon">🔒</div>
           <div class="lk-overlay-text">Locked</div>
@@ -1619,6 +1653,62 @@
 
       <div class="fl-reset-row"><button class="fl-reset-btn" id="flResetDay">Reset this day</button></div>
       <div class="fl-footer">Diet log is stored per day, separate from your other Fuel Log data. Switching dates never loses anything.</div>
+    </div>
+
+    <!-- ================= FITNESS VIEW (Overview) ================= -->
+    <div id="view-fitness" style="display:none;">
+      <div class="section-label">Split</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Today</span>
+            <select id="fitTodaySelect" onchange="fitOnTodaySelectChange()" style="padding:7px 9px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;background:var(--bg);color:var(--text);">
+              <option value="0">Chest, Shoulders &amp; Bi's</option>
+              <option value="1">Back &amp; Tri's</option>
+              <option value="2">Legs</option>
+              <option value="3">Rest</option>
+            </select>
+          </div>
+          <div class="networth-value" style="font-size:24px;" id="fitTodayLabel">—</div>
+          <p class="placeholder-text" style="font-size:11px;margin:-4px 0 10px 2px;">6-day split: Chest/Shoulders/Bi's → Back/Tri's → Legs → Rest → repeat. If it ever drifts (missed day, extra rest), pick what today actually is above and the rest of the cycle re-aligns from there.</p>
+          <div class="gr-subhead">Next Up</div>
+          <div id="fitUpcomingStrip" style="display:flex;gap:10px;flex-wrap:wrap;"></div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:20px;">Last Workout</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card" id="fitLastWorkoutCard">
+          <p class="placeholder-text" style="font-size:11.5px;margin:0;">No workouts logged yet.</p>
+        </div>
+      </div>
+      <p class="placeholder-text" style="font-size:11px;margin:10px 0 0 2px;">See Routines and Log Workout under Fitness in the sidebar.</p>
+    </div>
+
+    <!-- ================= FITNESS: ROUTINES VIEW ================= -->
+    <div id="view-fitness-routines" style="display:none;">
+      <div class="section-label">Routines</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card">
+          <p class="placeholder-text" style="font-size:11px;margin:0 0 10px;">Each variation (e.g. Incline Dumbbell vs. Flat Bench) is tracked completely separately for progressive overload — its own rep range, weight increment, and history.</p>
+          <div id="fitRoutineList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= FITNESS: LOG WORKOUT VIEW ================= -->
+    <div id="view-fitness-log" style="display:none;">
+      <div class="section-label">Log Workout</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card" id="fitSessionCard"></div>
+      </div>
+
+      <div class="section-label" style="margin-top:20px;">History</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card">
+          <div id="fitHistoryList"></div>
+        </div>
+      </div>
     </div>
 
     <!-- ================= LIFESTYLE VIEW ================= -->
@@ -1837,6 +1927,33 @@
       </div>
       <p class="placeholder-text" style="font-size:11.5px;margin:-8px 0 0 2px;">Tracked directly in this dashboard — no spreadsheet involved anymore.</p>
 
+      <div class="section-label" style="margin-top:20px;">Monthly Budget</div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">Necessities</span><span class="pill" id="fnBudgetNecPill">$0.00 / $2,200.00</span></div>
+          <div class="bar-row" style="margin-bottom:0;">
+            <div class="bar-track"><div class="bar-fill" id="fnBudgetNecFill" style="width:0%;"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Non-Necessities</span><span class="pill" id="fnBudgetNonPill">$0.00 / $1,000.00</span></div>
+          <div class="bar-row" style="margin-bottom:0;">
+            <div class="bar-track"><div class="bar-fill" id="fnBudgetNonFill" style="width:0%;"></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="placeholder-text" style="font-size:11px;margin:8px 0 0 2px;" id="fnBudgetRemainingNote">—</p>
+
+      <div class="section-label" style="margin-top:20px;">Additional Income</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card">
+          <div class="card-head"><span class="card-title">Savings, Investments, Debt Payoff &amp; Spending Money</span></div>
+          <p class="placeholder-text" style="font-size:11px;margin:-4px 0 8px;">On the 1st of each month, whatever's left over from your $3,200 budget — income minus Necessities + Non-Necessities spending — splits evenly four ways here.</p>
+          <div id="fnAddlIncList"></div>
+          <p class="placeholder-text" style="font-size:11px;margin-top:10px;" id="fnAddlIncNote">—</p>
+        </div>
+      </div>
+
       <div class="section-label" style="margin-top:20px;">Income</div>
       <div class="grid grid-4">
         <div class="card"><div class="card-head"><span class="card-title">Today</span></div><div class="networth-value" style="font-size:19px;margin-bottom:0;" id="fnIncTodayVal">$0.00</div></div>
@@ -1936,10 +2053,14 @@
           <div class="card-head"><span class="card-title">Add to Schedule</span></div>
           <div class="lt-custom-row" style="flex-wrap:wrap;">
             <input type="text" id="fnSchNameInput" placeholder="Name" style="flex:1.4;min-width:100px;">
-            <select id="fnSchKindInput" style="flex:1;min-width:80px;padding:8px 9px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;background:var(--bg);color:var(--text);">
+            <select id="fnSchKindInput" onchange="fnSchToggleCatRow()" style="flex:1;min-width:80px;padding:8px 9px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;background:var(--bg);color:var(--text);">
               <option value="bill">Bill</option>
               <option value="income">Income</option>
             </select>
+          </div>
+          <div class="lt-custom-row" style="flex-wrap:wrap;margin-top:8px;" id="fnSchCatRow">
+            <select id="fnSchCatSelect" onchange="fnSchRenderCatSub('fnSch')" style="flex:1;min-width:130px;padding:8px 9px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;background:var(--bg);color:var(--text);"></select>
+            <div id="fnSchSubWrap" style="flex:1;min-width:110px;"></div>
           </div>
           <div class="lt-custom-row" style="flex-wrap:wrap;margin-top:8px;">
             <input type="date" id="fnSchDateInput" style="flex:1;min-width:110px;">
@@ -1957,6 +2078,46 @@
           <div id="fnSchList" style="margin-top:12px;"></div>
         </div>
       </div>
+    </div>
+
+    <!-- ================= INVESTMENTS VIEW ================= -->
+    <div id="view-investments" style="display:none;">
+      <div class="section-label">Portfolio</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Holdings</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="pill up" id="ivPortfolioTotalPill">$0.00</span>
+              <button type="button" class="today-btn" onclick="ivOpenAddHolding('portfolio')">Add</button>
+            </div>
+          </div>
+          <div class="gr-subhead">Stocks</div>
+          <div id="ivPortfolioStocksList"></div>
+          <div class="gr-subhead" style="margin-top:16px;">ETFs</div>
+          <div id="ivPortfolioEtfsList"></div>
+          <div class="gr-subhead" style="margin-top:16px;">Crypto</div>
+          <div id="ivPortfolioCryptoList"></div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:20px;">Roth IRA</div>
+      <div class="grid" style="grid-template-columns:1fr;">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Holdings</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="pill up" id="ivRothTotalPill">$0.00</span>
+              <button type="button" class="today-btn" onclick="ivOpenAddHolding('roth')">Add</button>
+            </div>
+          </div>
+          <div class="gr-subhead">Stocks</div>
+          <div id="ivRothStocksList"></div>
+          <div class="gr-subhead" style="margin-top:16px;">ETFs</div>
+          <div id="ivRothEtfsList"></div>
+        </div>
+      </div>
+      <p class="placeholder-text" style="font-size:11px;margin:14px 0 0 2px;">Holding Amount is cost basis (what you've actually put in) — one-time buys add once, recurring buys add up every occurrence since the start date. No live market prices are pulled in.</p>
     </div>
 
     <!-- ================= HYGIENE VIEW ================= -->
@@ -2375,22 +2536,6 @@
     if(this === localStorage) zdSyncSchedulePush(key); // pushes value:null (via zdNativeGetItem returning null), which zdSyncPullAll's `if(r.value == null) return` treats as "leave it" on OTHER devices rather than deleting -- acceptable for this app since removeItem is only used for two low-stakes keys (see comment at each call site), not for anything list-shaped where a stuck-around remote copy would cause real harm.
   };
 
-  /* Upcoming Bills checkboxes are re-rendered by fnRenderBills(), so this listener
-     is delegated on the stable container rather than attached per-checkbox. */
-  const hmBillListEl = document.getElementById('hmBillList');
-  if(hmBillListEl){
-    hmBillListEl.addEventListener('change', (e)=>{
-      if(!e.target.classList.contains('bill-check')) return;
-      const row = e.target.closest('.bill-item');
-      if(!row) return;
-      const key = row.dataset.key;
-      const set = hmLoadCheckedBills();
-      if(e.target.checked) set.add(key); else set.delete(key);
-      hmSaveCheckedBills(set);
-      row.classList.toggle('done', e.target.checked);
-    });
-  }
-
   /* ---------- "Search everything": jumps to a dashboard tab if the query matches one,
      otherwise hands it off to ChatGPT in a new tab. ---------- */
   const GS_INDEX = [
@@ -2484,7 +2629,7 @@
   }
 
   /* ---------- view switching ---------- */
-  const KNOWN_VIEWS = ['home','calendar','diet','lifestyle','finances','hygiene','chores','habits','grocery','documents','fin-documents','todo','school','journal','dream-journal','killlist','news'];
+  const KNOWN_VIEWS = ['home','calendar','diet','fitness','fitness-log','fitness-routines','lifestyle','finances','investments','hygiene','chores','habits','grocery','documents','fin-documents','todo','school','journal','dream-journal','killlist','news'];
   function showView(view, label){
     if(typeof lkIsLocked === 'function' && lkIsLocked() && ['finances','investments'].includes(view)){
       lkPromptUnlock();
@@ -2493,8 +2638,12 @@
     document.getElementById('view-home').style.display = view === 'home' ? '' : 'none';
     document.getElementById('view-calendar').style.display = view === 'calendar' ? '' : 'none';
     document.getElementById('view-diet').style.display = view === 'diet' ? '' : 'none';
+    document.getElementById('view-fitness').style.display = view === 'fitness' ? '' : 'none';
+    document.getElementById('view-fitness-log').style.display = view === 'fitness-log' ? '' : 'none';
+    document.getElementById('view-fitness-routines').style.display = view === 'fitness-routines' ? '' : 'none';
     document.getElementById('view-lifestyle').style.display = view === 'lifestyle' ? '' : 'none';
     document.getElementById('view-finances').style.display = view === 'finances' ? '' : 'none';
+    document.getElementById('view-investments').style.display = view === 'investments' ? '' : 'none';
     document.getElementById('view-hygiene').style.display = view === 'hygiene' ? '' : 'none';
     document.getElementById('view-chores').style.display = view === 'chores' ? '' : 'none';
     document.getElementById('view-habits').style.display = view === 'habits' ? '' : 'none';
@@ -2527,6 +2676,81 @@
       klInitialized = true;
       klInit();
     }
+    if(view === 'investments'){
+      ivRenderAll(); // re-fetch fresh data every time the tab is opened, same pattern as School
+    }
+    if(view === 'fitness'){
+      fitRenderOverview(); // re-checks the split anchor and re-renders fresh each time the tab opens
+    }
+    if(view === 'fitness-routines'){
+      fitRenderRoutines();
+    }
+    if(view === 'fitness-log'){
+      fitRenderLog();
+    }
+    fitManageStopwatch(); // clears the stopwatch interval when navigating away from Log Workout, starts/keeps it when on it
+    zdUpdateBottomNav(view);
+    zdAnimateView(view);
+  }
+
+  /* ---------- Phone bottom nav: active-tab highlighting + a light view-change animation.
+     Kept separate from the long if/else chain above so the primary-view list above doesn't
+     need touching every time a new view is added -- this only needs updating if a NEW view
+     should map onto one of the 5 primary bottom-tab icons (anything else just leaves all
+     icons un-highlighted, which is fine since those are reached via the "More" sheet). ---------- */
+  function zdBottomNavKeyFor(view){
+    if(view === 'home') return 'home';
+    if(view === 'diet') return 'diet';
+    if(view && view.indexOf('fitness') === 0) return 'fitness';
+    if(view === 'finances' || view === 'investments' || view === 'fin-documents') return 'finances';
+    if(view === 'todo') return 'todo';
+    return null;
+  }
+  function zdUpdateBottomNav(view){
+    const key = zdBottomNavKeyFor(view);
+    document.querySelectorAll('.bn-item').forEach(el=>{
+      el.classList.toggle('active', !!key && el.dataset.bn === key);
+    });
+  }
+  function zdAnimateView(view){
+    const isPlaceholder = !KNOWN_VIEWS.includes(view);
+    const el = document.getElementById(isPlaceholder ? 'view-placeholder' : ('view-' + view));
+    if(!el || el.style.display === 'none') return;
+    el.classList.remove('zd-view-anim');
+    void el.offsetWidth; // force reflow so the animation restarts even for the same view id
+    el.classList.add('zd-view-anim');
+  }
+
+  /* ---------- Phone bottom nav "More" sheet: everything that doesn't have its own bottom-tab
+     icon, reached through the same qk-modal overlay the rest of the app already uses. ---------- */
+  function zdOpenMoreSheet(){
+    const items = [
+      { view:'lifestyle', label:'Lifestyle', icon:'🌿' },
+      { view:'hygiene', label:'Hygiene', icon:'🧼' },
+      { view:'chores', label:'Chores', icon:'🧹' },
+      { view:'habits', label:'Habits', icon:'🔁' },
+      { view:'grocery', label:'Grocery List', icon:'🛒' },
+      { view:'investments', label:'Investments', icon:'📈' },
+      { view:'fin-documents', label:'Finance Documents', icon:'📄' },
+      { view:'killlist', label:'Kill List', icon:'🎯' },
+      { view:'calendar', label:'Calendar', icon:'📅' },
+      { view:'school', label:'School/Professional', icon:'🎓' },
+      { view:'journal', label:'Journal', icon:'📓' },
+      { view:'dream-journal', label:'Dream Journal', icon:'💭' },
+      { view:'gmail', label:'Gmail', icon:'✉️' },
+      { view:'news', label:'News', icon:'📰' },
+      { view:'documents', label:'Documents', icon:'📁' }
+    ];
+    document.getElementById('qkModalTitle').textContent = 'More';
+    const rows = items.map(it =>
+      '<div class="zd-more-row" onclick="qkCloseModal(); showView(\'' + it.view + '\',\'' + it.label + '\');">' +
+        '<span class="zd-more-icon">' + it.icon + '</span><span>' + it.label + '</span>' +
+      '</div>'
+    ).join('');
+    document.getElementById('qkModalBody').innerHTML =
+      '<div class="zd-more-list">' + rows + '</div>' +
+      '<button type="button" style="width:100%;margin-top:10px;" onclick="qkCloseModal(); zdOpenExportModal();">⬇ Export Data (Backup)</button>';
+    qkShowModal();
   }
 
   /* ---------- calendar tools / timezone ---------- */
@@ -4099,6 +4323,64 @@
   }
 
   function qkShowModal(){ document.getElementById('qkModalOverlay').style.display = 'flex'; }
+
+  /* ---------- Export Data (Backup): bundles every localStorage key (except the pure
+     weather-API cache) into one JSON blob so it can be copy/pasted out of the artifact and
+     preserved -- this artifact cannot reach any server (Supabase sync is blocked by CSP here),
+     so this manual export is the only reliable way to get real entered data out. ---------- */
+  function zdBuildExportPayload(){
+    const out = {};
+    Object.keys(localStorage).forEach(k=>{
+      if(k === 'wx:cache') return;
+      out[k] = localStorage.getItem(k);
+    });
+    return JSON.stringify(out);
+  }
+  function zdOpenExportModal(){
+    document.getElementById('qkModalTitle').textContent = 'Export Data (Backup)';
+    document.getElementById('qkModalBody').innerHTML = `
+      <div style="font-size:13px;color:var(--text-dim,#888);margin-bottom:10px;line-height:1.5;">
+        This bundles everything entered into the dashboard (finances, diet, lifestyle, fitness, to-do, etc.) into one block of text. Copy it, then paste it back into the chat with Claude so it can be saved permanently into the dashboard file.
+      </div>
+      <textarea id="zdExportBox" readonly style="width:100%;height:320px;font-family:monospace;font-size:11px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);box-sizing:border-box;" onclick="this.select()"></textarea>
+      <button type="button" style="width:100%;margin-top:8px;" onclick="zdCopyExport()">Copy to Clipboard</button>
+      <div id="zdExportCopiedMsg" style="font-size:12px;color:#4ade80;margin-top:6px;display:none;">Copied — now paste it into the chat.</div>
+    `;
+    document.getElementById('zdExportBox').value = zdBuildExportPayload();
+    qkShowModal();
+  }
+  function zdCopyExport(){
+    const box = document.getElementById('zdExportBox');
+    const msg = document.getElementById('zdExportCopiedMsg');
+    box.focus();
+    box.select();
+    box.setSelectionRange(0, 999999999);
+    const fallbackNote = () => {
+      if(!msg) return;
+      msg.textContent = "Couldn't auto-copy here — the text is already selected, so press Ctrl/Cmd+C (or long-press → Copy on phone) to grab it.";
+      msg.style.color = '#f2a154';
+      msg.style.display = 'block';
+    };
+    // execCommand('copy') is deprecated but, unlike the async Clipboard API, works
+    // synchronously inside this artifact's sandboxed iframe -- try it first.
+    let copied = false;
+    try{ copied = document.execCommand('copy'); }catch(e){ copied = false; }
+    if(copied){
+      msg.textContent = 'Copied — now paste it into the chat.';
+      msg.style.color = '#4ade80';
+      msg.style.display = 'block';
+      return;
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(box.value).then(() => {
+        msg.textContent = 'Copied — now paste it into the chat.';
+        msg.style.color = '#4ade80';
+        msg.style.display = 'block';
+      }).catch(fallbackNote);
+    } else {
+      fallbackNote();
+    }
+  }
   function qkCloseModal(){
     document.getElementById('qkModalOverlay').style.display = 'none';
     document.getElementById('qkModalBody').innerHTML = '';
@@ -4960,13 +5242,9 @@
   /* ---------- finance: tracked natively in this dashboard (no spreadsheet) ----------
      Everything below (Running Balance accounts, Income/Expense ledger, Debts) lives in
      localStorage and is the source of truth -- replaces the old Finances_Aug.xlsx +
-     scheduled-resync setup. Upcoming Bills stays a simple manual list (out of the
-     Running Balance/Income/Expenses/Debts rebuild scope) -- ask Claude to edit it anytime. */
-  const FN_UPCOMING_BILLS = [
-    { name: "DUI Course", date: "Aug 14", amount: 300 },
-    { name: "IID Install & Fees", date: "Aug 14", amount: 150 },
-    { name: "Monthly Fine", date: "Aug 21", amount: 20 }
-  ];
+     scheduled-resync setup. Upcoming Bills (Home) and Upcoming Income & Bills (Finance)
+     both read from the same fn:schedule list -- see fnSchLoad() / FN_SCHEDULE below --
+     so paying or editing a bill from either screen updates both immediately. */
   const FN_ACCOUNT_GROUPS = [
     { key:'bank', label:'Bank', accounts:[
       { key:'midfirst', label:'Midfirst' },
@@ -4989,14 +5267,35 @@
      logs an income entry the same way Debt Payoff logs an expense entry. */
   const FN_INCOME_CATS = ['Valet Shift','Other'];
   /* Debt Payoff's sub-list is generated live from fn:debts (fnExpenseCats()), not hardcoded
-     here, so it always matches whatever debts currently exist. */
+     here, so it always matches whatever debts currently exist. Non-Necessities is the catch-all
+     category for discretionary spending against the $1,000 Non-Necessities budget below --
+     Rent/Food/Gas/DUI Expenses count toward the $2,200 Necessities budget instead; Shift Payout
+     and Debt Payoff are excluded from the Monthly Budget entirely (Debt Payoff already has its
+     own Accounts Payable tracking). */
   const FN_EXPENSE_CATS_STATIC = [
     { name:'Shift Payout' },
     { name:'DUI Expenses', subs:['House Arrest','Courses','IID'] },
     { name:'Rent' },
     { name:'Food' },
     { name:'Gas' },
+    { name:'Non-Necessities' },
     { name:'Debt Payoff', subs:'debts' }
+  ];
+  /* ---------- Monthly Budget ($3,200 = $2,200 Necessities + $1,000 Non-Necessities) and the
+     Additional Income buckets it feeds -- see fnRunBudgetReconciliation() below for the
+     month-end surplus split. ---------- */
+  const FN_MONTHLY_BUDGET = { necessities: 2200, nonNecessities: 1000 };
+  const FN_BUDGET_NECESSITY_CATS = ['Rent','Food','Gas','DUI Expenses'];
+  const FN_BUDGET_NONNECESSITY_CATS = ['Non-Necessities'];
+  /* Each bucket is a plain running balance (fn:balance:addlnc_<key>, same mechanism as the real
+     accounts above) -- Debt Payoff here is a separate earmarked/sinking-fund balance, not a real
+     payment against Accounts Payable, since these are just trackers for now. action is the
+     button label shown next to each balance; what the button actually does is still TBD. */
+  const FN_ADDL_INCOME_BUCKETS = [
+    { key:'savings', label:'Savings', action:'Transfer' },
+    { key:'investments', label:'Investments', action:'Transfer' },
+    { key:'debtpayoff', label:'Debt Payoff', action:'Use' },
+    { key:'spending', label:'Spending Money', action:'Use' }
   ];
   /* One-time seed for fn:debts, matching what was tracked in the old spreadsheet as of the
      switchover -- after this, fn:debts in localStorage is the only source of truth. */
@@ -5346,9 +5645,9 @@
     const debts = fnLoadDebts();
     return FN_EXPENSE_CATS_STATIC.map(c=> c.subs==='debts' ? Object.assign({}, c, {subs: debts.map(d=>d.name)}) : c);
   }
-  function fnAddLedgerEntry(type, cat, sub, amt, note, account){
+  function fnAddLedgerEntry(type, cat, sub, amt, note, account, whenISO){
     const list = fnLoadLedger();
-    const entry = { id: Date.now()+'-'+Math.random().toString(36).slice(2,7), type, cat, sub: sub||null, amt: Math.round(amt*100)/100, note: note||'', account: account||null, at: new Date().toISOString() };
+    const entry = { id: Date.now()+'-'+Math.random().toString(36).slice(2,7), type, cat, sub: sub||null, amt: Math.round(amt*100)/100, note: note||'', account: account||null, at: whenISO || new Date().toISOString() };
     list.push(entry);
     fnSaveLedger(list);
     if(entry.account){ fnAdjustBalance(entry.account, type==='income' ? entry.amt : -entry.amt); }
@@ -5561,24 +5860,1032 @@
       document.getElementById('fnExpYtdVal').textContent = fnFmtMoney(fnLedgerTotals('expense','ytd'));
     }
   }
-  function fnRenderPeriod(period, pillId, lblId, fillId){
-    const pill = document.getElementById(pillId);
-    const lbl = document.getElementById(lblId);
-    const fill = document.getElementById(fillId);
-    if(!pill) return;
-    const net = period.income - period.expense;
-    pill.textContent = (net>=0?'+':'-') + fnFmtMoney(net);
-    pill.className = 'pill ' + (net>=0?'up':'down');
-    lbl.textContent = fnFmtMoney(period.expense) + ' / ' + fnFmtMoney(period.income);
-    const pct = period.income>0 ? Math.min(100, (period.expense/period.income)*100) : (period.expense>0?100:0);
-    fill.style.width = pct+'%';
-    fill.style.background = net<0 ? 'var(--red)' : '';
-  }
+  /* Home screen's "Budget" card mirrors the Finance tab's Monthly Budget bars (Necessities /
+     Non-Necessities only) -- see fnRenderBudget() below for the Finance-tab twin of this logic.
+     Defined after fnMonthTotals/FN_MONTHLY_BUDGET are declared but called from fnRenderAll(),
+     so load order is fine either way since it's a function declaration. */
   function fnRenderHomeBudget(){
-    const week = { income: fnLedgerTotals('income','week'), expense: fnLedgerTotals('expense','week') };
-    const month = { income: fnLedgerTotals('income','month'), expense: fnLedgerTotals('expense','month') };
-    fnRenderPeriod(week, 'hmWeekPill','hmWeekBarLbl','hmWeekBarFill');
-    fnRenderPeriod(month, 'hmMonthPill','hmMonthBarLbl','hmMonthBarFill');
+    const totals = fnMonthTotals(fnYMMonth());
+    const necPill = document.getElementById('hmBudgetNecPill');
+    const nonPill = document.getElementById('hmBudgetNonPill');
+    if(!necPill || !nonPill) return;
+    const necPct = FN_MONTHLY_BUDGET.necessities > 0 ? Math.min(100, (totals.necessities/FN_MONTHLY_BUDGET.necessities)*100) : 0;
+    const nonPct = FN_MONTHLY_BUDGET.nonNecessities > 0 ? Math.min(100, (totals.nonNecessities/FN_MONTHLY_BUDGET.nonNecessities)*100) : 0;
+    necPill.textContent = fnFmtMoney(totals.necessities)+' / '+fnFmtMoney(FN_MONTHLY_BUDGET.necessities);
+    necPill.className = 'pill' + (totals.necessities > FN_MONTHLY_BUDGET.necessities ? ' down' : '');
+    nonPill.textContent = fnFmtMoney(totals.nonNecessities)+' / '+fnFmtMoney(FN_MONTHLY_BUDGET.nonNecessities);
+    nonPill.className = 'pill' + (totals.nonNecessities > FN_MONTHLY_BUDGET.nonNecessities ? ' down' : '');
+    const necFill = document.getElementById('hmBudgetNecFill');
+    const nonFill = document.getElementById('hmBudgetNonFill');
+    if(necFill){ necFill.style.width = necPct+'%'; necFill.style.background = totals.necessities > FN_MONTHLY_BUDGET.necessities ? 'var(--red)' : ''; }
+    if(nonFill){ nonFill.style.width = nonPct+'%'; nonFill.style.background = totals.nonNecessities > FN_MONTHLY_BUDGET.nonNecessities ? 'var(--red)' : ''; }
+  }
+
+  /* ---------- Monthly Budget ($2,200 Necessities + $1,000 Non-Necessities = $3,200) and the
+     month-end surplus split into the four Additional Income buckets. All calendar-month math
+     works on plain 'YYYY-MM' strings, which sort/compare correctly as long as they stay
+     zero-padded -- same trick used elsewhere in this file for YMD dates. ---------- */
+  function fnYMMonth(d){ d = d || new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+  function fnMonthAdd(ym, delta){
+    let [y,m] = ym.split('-').map(Number);
+    m += delta;
+    while(m > 12){ m -= 12; y++; }
+    while(m < 1){ m += 12; y--; }
+    return `${y}-${String(m).padStart(2,'0')}`;
+  }
+  /* Sums this month's ledger by budget bucket -- Necessities/Non-Necessities only count
+     categories explicitly mapped above; Debt Payoff, Shift Payout, and any other category stay
+     out of the Monthly Budget entirely (they're tracked elsewhere already). */
+  function fnMonthTotals(ym){
+    let income = 0, necessities = 0, nonNecessities = 0;
+    fnLoadLedger().forEach(e=>{
+      if(fnYMMonth(new Date(e.at)) !== ym) return;
+      if(e.type === 'income') income += e.amt;
+      else if(e.type === 'expense'){
+        if(FN_BUDGET_NECESSITY_CATS.includes(e.cat)) necessities += e.amt;
+        else if(FN_BUDGET_NONNECESSITY_CATS.includes(e.cat)) nonNecessities += e.amt;
+      }
+    });
+    return {
+      income: Math.round(income*100)/100,
+      necessities: Math.round(necessities*100)/100,
+      nonNecessities: Math.round(nonNecessities*100)/100
+    };
+  }
+  function fnLoadBudgetReconciledThrough(){
+    try{ const v = JSON.parse(localStorage.getItem('fn:budgetReconciledThrough')); return typeof v === 'string' ? v : null; }catch(e){ return null; }
+  }
+  function fnSaveBudgetReconciledThrough(ym){ localStorage.setItem('fn:budgetReconciledThrough', JSON.stringify(ym)); }
+  function fnLoadBudgetReconLog(){
+    try{ const v = JSON.parse(localStorage.getItem('fn:budgetReconLog')); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+  }
+  function fnSaveBudgetReconLog(list){ localStorage.setItem('fn:budgetReconLog', JSON.stringify(list)); }
+  /* Additional Income buckets reuse the same fn:balance:<key> mechanism as the real accounts
+     (fnLoadBalance/fnAdjustBalance/fnBalanceCurrent), just under an 'addlnc_' key prefix so they
+     never collide with a real account key -- and are deliberately never added to FN_ACCOUNTS, so
+     they don't get double-counted in fnBalanceTotal()/net worth. The money they represent is
+     already sitting in a real account; these are just a label on top of it. */
+  function fnAddlIncBalance(key){ return fnBalanceCurrent('addlnc_'+key); }
+  function fnAddlIncAdjust(key, delta){ fnAdjustBalance('addlnc_'+key, delta); }
+  /* Splits one month's surplus 25/25/25/25, rounded to the cent with any leftover pennies handed
+     out one at a time (first buckets first) so the four shares always add back up exactly to
+     the surplus instead of silently losing a cent or two to rounding. */
+  function fnReconcileMonth(ym){
+    const totals = fnMonthTotals(ym);
+    const spent = Math.round((totals.necessities + totals.nonNecessities)*100)/100;
+    const surplus = Math.max(0, Math.round((totals.income - spent)*100)/100);
+    const surplusCents = Math.round(surplus*100);
+    const baseCents = Math.floor(surplusCents/4);
+    let leftoverCents = surplusCents - baseCents*4;
+    const shareCents = FN_ADDL_INCOME_BUCKETS.map(()=>baseCents);
+    for(let i=0; leftoverCents>0 && i<shareCents.length; i++){ shareCents[i]++; leftoverCents--; }
+    const perBucket = {};
+    FN_ADDL_INCOME_BUCKETS.forEach((b,i)=>{
+      const share = Math.round(shareCents[i])/100;
+      perBucket[b.key] = share;
+      if(share > 0) fnAddlIncAdjust(b.key, share);
+    });
+    const log = fnLoadBudgetReconLog();
+    log.push({ month: ym, income: totals.income, necessities: totals.necessities, nonNecessities: totals.nonNecessities, surplus, perBucket, at: Date.now() });
+    fnSaveBudgetReconLog(log);
+    fnSaveBudgetReconciledThrough(ym);
+  }
+  /* Runs on every Finance init. First run ever just baselines to "the month before this one" --
+     nothing gets retroactively judged for months before the feature existed. After that, it
+     catches up on any fully-completed month(s) since the last check (e.g. the dashboard wasn't
+     opened for a few months), always stopping one month short of the current (still-in-progress)
+     month, since that one isn't over yet. */
+  function fnRunBudgetReconciliation(){
+    const currentYM = fnYMMonth();
+    const targetYM = fnMonthAdd(currentYM, -1);
+    let through = fnLoadBudgetReconciledThrough();
+    if(through === null){
+      fnSaveBudgetReconciledThrough(targetYM);
+      return;
+    }
+    let safety = 0;
+    while(through < targetYM && safety < 120){
+      const next = fnMonthAdd(through, 1);
+      fnReconcileMonth(next);
+      through = next;
+      safety++;
+    }
+  }
+  function fnRenderBudget(){
+    const totals = fnMonthTotals(fnYMMonth());
+    const necPill = document.getElementById('fnBudgetNecPill');
+    const nonPill = document.getElementById('fnBudgetNonPill');
+    if(!necPill || !nonPill) return;
+    const necPct = FN_MONTHLY_BUDGET.necessities > 0 ? Math.min(100, (totals.necessities/FN_MONTHLY_BUDGET.necessities)*100) : 0;
+    const nonPct = FN_MONTHLY_BUDGET.nonNecessities > 0 ? Math.min(100, (totals.nonNecessities/FN_MONTHLY_BUDGET.nonNecessities)*100) : 0;
+    necPill.textContent = fnFmtMoney(totals.necessities)+' / '+fnFmtMoney(FN_MONTHLY_BUDGET.necessities);
+    necPill.className = 'pill' + (totals.necessities > FN_MONTHLY_BUDGET.necessities ? ' down' : '');
+    nonPill.textContent = fnFmtMoney(totals.nonNecessities)+' / '+fnFmtMoney(FN_MONTHLY_BUDGET.nonNecessities);
+    nonPill.className = 'pill' + (totals.nonNecessities > FN_MONTHLY_BUDGET.nonNecessities ? ' down' : '');
+    const necFill = document.getElementById('fnBudgetNecFill');
+    const nonFill = document.getElementById('fnBudgetNonFill');
+    if(necFill){ necFill.style.width = necPct+'%'; necFill.style.background = totals.necessities > FN_MONTHLY_BUDGET.necessities ? 'var(--red)' : ''; }
+    if(nonFill){ nonFill.style.width = nonPct+'%'; nonFill.style.background = totals.nonNecessities > FN_MONTHLY_BUDGET.nonNecessities ? 'var(--red)' : ''; }
+    const totalBudget = FN_MONTHLY_BUDGET.necessities + FN_MONTHLY_BUDGET.nonNecessities;
+    const totalSpent = Math.round((totals.necessities+totals.nonNecessities)*100)/100;
+    const remaining = Math.round((totalBudget-totalSpent)*100)/100;
+    const note = document.getElementById('fnBudgetRemainingNote');
+    if(note){
+      note.textContent = remaining >= 0
+        ? `${fnFmtMoney(remaining)} left of your $${totalBudget.toLocaleString('en-US')} budget this month.`
+        : `${fnFmtMoney(Math.abs(remaining))} over your $${totalBudget.toLocaleString('en-US')} budget this month.`;
+    }
+  }
+  function fnAddlIncButtonHtml(b){
+    return `<div class="fn-bal-row">
+      <div class="fn-bal-name">${escapeHtml(b.label)}</div>
+      <div class="fn-bal-val">${fnFmtMoney(fnAddlIncBalance(b.key))}</div>
+      <button type="button" class="fn-bal-deposit-btn" onclick="fnAddlIncButton('${b.key}')">${escapeHtml(b.action)}</button>
+    </div>`;
+  }
+  function fnRenderAddlIncome(){
+    const wrap = document.getElementById('fnAddlIncList');
+    if(!wrap) return;
+    wrap.innerHTML = FN_ADDL_INCOME_BUCKETS.map(fnAddlIncButtonHtml).join('');
+    const note = document.getElementById('fnAddlIncNote');
+    if(!note) return;
+    const log = fnLoadBudgetReconLog();
+    if(!log.length){
+      note.textContent = 'No month has been reconciled yet -- this runs automatically once a full month passes.';
+      return;
+    }
+    const last = log[log.length-1];
+    const [y,m] = last.month.split('-').map(Number);
+    const monthLbl = new Date(y, m-1, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'});
+    note.textContent = last.surplus > 0
+      ? `${monthLbl}: ${fnFmtMoney(last.surplus)} surplus split four ways (${fnFmtMoney(last.surplus/4)} each).`
+      : `${monthLbl}: no surplus to split (income didn't exceed Necessities + Non-Necessities spending).`;
+  }
+  /* Pay/Use aren't defined yet (per the user), so this is a placeholder until that's specified --
+     it still needs to do *something* on click rather than silently no-op. */
+  function fnAddlIncButton(key){
+    const bucket = FN_ADDL_INCOME_BUCKETS.find(b=>b.key===key);
+    if(!bucket) return;
+    qkCloseDropdown();
+    document.getElementById('qkModalTitle').textContent = bucket.action + ' — ' + bucket.label;
+    document.getElementById('qkModalBody').innerHTML = `
+      <div class="qk-checklist">
+        <p class="placeholder-text" style="font-size:12.5px;">"${escapeHtml(bucket.action)}" isn't wired up yet -- tell Claude what this button should do and it'll be built next.</p>
+      </div>`;
+    qkShowModal();
+  }
+
+  /* ---------- Investments: Portfolio + Roth IRA, each with Stock/ETF/(Crypto) Holdings.
+     Storage is cost-basis only -- no live market prices are pulled in, per the user's request.
+     A one-time buy's Holding Amount is just its logged amount; a recurring buy's Holding Amount
+     is (occurrences of its frequency from its start date through today) x its per-occurrence
+     amount, so it grows on its own as time passes without any extra data entry. ---------- */
+  const IV_ACCOUNTS = [
+    { key:'portfolio', label:'Portfolio', types:['Stock','ETF','Crypto'] },
+    { key:'roth', label:'Roth IRA', types:['Stock','ETF'] }
+  ];
+  function ivTypesForAccount(accountKey){
+    const acc = IV_ACCOUNTS.find(a=>a.key===accountKey);
+    return acc ? acc.types : [];
+  }
+  function ivTypeOptionsHtml(accountKey){
+    return ivTypesForAccount(accountKey).map(t=>`<option value="${t}">${t}</option>`).join('');
+  }
+  function ivListIdFor(accountKey, type){
+    const acctPart = accountKey === 'portfolio' ? 'Portfolio' : 'Roth';
+    const typePart = type === 'Stock' ? 'Stocks' : type === 'ETF' ? 'Etfs' : 'Crypto';
+    return 'iv' + acctPart + typePart + 'List';
+  }
+  function ivLoadHoldings(){
+    try{ const v = JSON.parse(localStorage.getItem('fn:investments')); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+  }
+  function ivSaveHoldings(list){ localStorage.setItem('fn:investments', JSON.stringify(list)); }
+  /* Counts how many times a recurring buy has landed on/before asOfYMD, starting from (and
+     including) its own start date -- same YMD-string-math approach used by fnSchNextOccurrence/
+     fnSchDaysBetween elsewhere in this file, including the same "clamp to shorter months"
+     handling for a monthly buy anchored on e.g. the 31st. */
+  function ivOccurrenceCount(startYMD, asOfYMD, frequency){
+    if(!startYMD || !asOfYMD || asOfYMD < startYMD) return 0;
+    if(frequency === 'daily') return fnSchDaysBetween(startYMD, asOfYMD) + 1;
+    if(frequency === 'weekly') return Math.floor(fnSchDaysBetween(startYMD, asOfYMD)/7) + 1;
+    if(frequency === 'biweekly') return Math.floor(fnSchDaysBetween(startYMD, asOfYMD)/14) + 1;
+    if(frequency === 'monthly'){
+      const anchorDay = Number(startYMD.split('-')[2]);
+      let cursorMonth = startOfMonth(startYMD);
+      let count = 0;
+      for(let i=0;i<2000;i++){
+        const [y,m] = cursorMonth.split('-').map(Number);
+        const daysInMonth = new Date(Date.UTC(y,m,0)).getUTCDate();
+        const clampedDay = Math.min(anchorDay, daysInMonth);
+        const occ = `${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(clampedDay).padStart(2,'0')}`;
+        if(occ > asOfYMD) break;
+        count++;
+        cursorMonth = startOfNextMonth(cursorMonth);
+      }
+      return count;
+    }
+    return 0;
+  }
+  function ivHoldingAmount(h, asOfYMD){
+    asOfYMD = asOfYMD || ymdToday();
+    if(h.mode === 'recurring'){
+      const occ = ivOccurrenceCount(h.startDate, asOfYMD, h.frequency);
+      return Math.round(occ * (h.recurAmount||0) * 100) / 100;
+    }
+    return Math.round((h.amount||0) * 100) / 100;
+  }
+  function ivHoldingRowHtml(h, accountTotal, accountLabel){
+    const amt = ivHoldingAmount(h);
+    const pct = accountTotal > 0 ? (amt/accountTotal*100) : 0;
+    const tickerLabel = escapeHtml(h.ticker) + (h.mode === 'recurring' ? ' -Recurring' : '');
+    return `<div class="fn-bal-row">
+      <div class="fn-bal-name" style="flex-direction:column;align-items:flex-start;gap:2px;">
+        <span>${tickerLabel}</span>
+        <span style="font-size:10.5px;color:var(--muted);font-weight:400;">${escapeHtml(h.name)}</span>
+      </div>
+      <div class="fn-bal-val" style="text-align:right;">
+        <span style="display:block;">${fnFmtMoney(amt)}</span>
+        <span style="display:block;font-size:10.5px;color:var(--muted);font-weight:400;">${pct.toFixed(1)}% of ${escapeHtml(accountLabel)}</span>
+      </div>
+      <button type="button" class="fn-bal-deposit-btn" onclick="ivRemoveHolding('${h.id}')">Remove</button>
+    </div>`;
+  }
+  function ivRenderAccount(accountKey){
+    const acc = IV_ACCOUNTS.find(a=>a.key===accountKey);
+    if(!acc) return;
+    const holdings = ivLoadHoldings().filter(h=>h.account===accountKey);
+    const total = Math.round(holdings.reduce((s,h)=>s+ivHoldingAmount(h),0)*100)/100;
+    const totalPill = document.getElementById(accountKey==='portfolio' ? 'ivPortfolioTotalPill' : 'ivRothTotalPill');
+    if(totalPill) totalPill.textContent = fnFmtMoney(total);
+    acc.types.forEach(type=>{
+      const listEl = document.getElementById(ivListIdFor(accountKey, type));
+      if(!listEl) return;
+      const rows = holdings.filter(h=>h.type===type);
+      listEl.innerHTML = rows.length
+        ? rows.map(h=>ivHoldingRowHtml(h, total, acc.label)).join('')
+        : `<p class="placeholder-text" style="font-size:11.5px;margin:4px 0 0;">No holdings yet.</p>`;
+    });
+  }
+  function ivRenderAll(){ IV_ACCOUNTS.forEach(a=>ivRenderAccount(a.key)); }
+  function ivToggleModeWrap(){
+    const mode = document.getElementById('ivModeInput').value;
+    document.getElementById('ivOnetimeWrap').style.display = mode === 'onetime' ? '' : 'none';
+    document.getElementById('ivRecurringWrap').style.display = mode === 'recurring' ? '' : 'none';
+  }
+  function ivOpenAddHolding(accountKey){
+    const acc = IV_ACCOUNTS.find(a=>a.key===accountKey);
+    if(!acc) return;
+    qkCloseDropdown();
+    document.getElementById('qkModalTitle').textContent = 'Add Holding — ' + acc.label;
+    document.getElementById('qkModalBody').innerHTML = `
+      <div class="qk-checklist">
+        <div class="qk-sec-title">Name</div>
+        <input type="text" id="ivNameInput" placeholder="e.g. Core position" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        <div class="qk-sec-title">Type</div>
+        <select id="ivTypeInput" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;background:var(--bg);color:var(--text);">${ivTypeOptionsHtml(accountKey)}</select>
+        <div class="qk-sec-title">Ticker</div>
+        <input type="text" id="ivTickerInput" placeholder="e.g. AAPL" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;text-transform:uppercase;">
+        <div class="qk-sec-title">Purchase Type</div>
+        <select id="ivModeInput" onchange="ivToggleModeWrap()" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;background:var(--bg);color:var(--text);">
+          <option value="onetime">One-Time</option>
+          <option value="recurring">Recurring</option>
+        </select>
+        <div id="ivOnetimeWrap">
+          <div class="qk-sec-title">Date</div>
+          <input type="date" id="ivOnetimeDateInput" value="${ymdToday()}" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+          <div class="qk-sec-title">Amount</div>
+          <input type="number" id="ivOnetimeAmountInput" placeholder="$0.00" min="0" step="0.01" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+          <div class="qk-sec-title">Shares</div>
+          <input type="number" id="ivOnetimeSharesInput" placeholder="0" min="0" step="0.0001" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        </div>
+        <div id="ivRecurringWrap" style="display:none;">
+          <div class="qk-sec-title">Start Date</div>
+          <input type="date" id="ivRecurStartInput" value="${ymdToday()}" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+          <div class="qk-sec-title">Amount</div>
+          <input type="number" id="ivRecurAmountInput" placeholder="$0.00 per occurrence" min="0" step="0.01" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+          <div class="qk-sec-title">Frequency</div>
+          <select id="ivRecurFreqInput" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;background:var(--bg);color:var(--text);">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="biweekly">Bi-weekly</option>
+            <option value="monthly" selected>Monthly</option>
+          </select>
+        </div>
+        <button type="button" class="today-btn" style="width:100%;" onclick="ivSubmitAddHolding('${accountKey}')">Add Holding</button>
+      </div>`;
+    qkShowModal();
+  }
+  function ivSubmitAddHolding(accountKey){
+    const name = document.getElementById('ivNameInput').value.trim();
+    const type = document.getElementById('ivTypeInput').value;
+    const ticker = document.getElementById('ivTickerInput').value.trim().toUpperCase();
+    const mode = document.getElementById('ivModeInput').value;
+    if(!name || !ticker) return;
+    const holding = { id:'iv-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), account:accountKey, name, type, ticker, mode };
+    if(mode === 'recurring'){
+      const startDate = document.getElementById('ivRecurStartInput').value;
+      const recurAmount = parseFloat(document.getElementById('ivRecurAmountInput').value);
+      const frequency = document.getElementById('ivRecurFreqInput').value;
+      if(!startDate || !recurAmount || recurAmount<=0) return;
+      holding.startDate = startDate;
+      holding.recurAmount = Math.round(recurAmount*100)/100;
+      holding.frequency = frequency;
+    } else {
+      const date = document.getElementById('ivOnetimeDateInput').value;
+      const amount = parseFloat(document.getElementById('ivOnetimeAmountInput').value);
+      const shares = parseFloat(document.getElementById('ivOnetimeSharesInput').value);
+      if(!date || !amount || amount<=0) return;
+      holding.date = date;
+      holding.amount = Math.round(amount*100)/100;
+      holding.shares = isNaN(shares) ? 0 : shares;
+    }
+    const list = ivLoadHoldings();
+    list.push(holding);
+    ivSaveHoldings(list);
+    qkCloseModal();
+    ivRenderAll();
+  }
+  function ivRemoveHolding(id){
+    ivSaveHoldings(ivLoadHoldings().filter(h=>h.id!==id));
+    ivRenderAll();
+  }
+
+  /* ---------- Fitness: a rotating 4-day split (Chest/Shoulders/Bi's -> Back/Tri's -> Legs ->
+     Rest -> repeat), a library of Routines (each a tree of Groups -> variations -> leaf
+     exercises), and a full workout logger built on top of that tree. The split has no fixed
+     calendar anchor (it's not tied to specific weekdays), so it's tracked as "on date X, the
+     cycle was at position Y" and projected forward/backward from there with simple day-count
+     math -- same YMD-string approach used elsewhere in this file (fnSchNextOccurrence,
+     ivOccurrenceCount). A manual "what day am I actually on" selector lets the user re-anchor
+     anytime real life doesn't match the pure rotation (sick day, travel, extra rest). ---------- */
+  const FIT_SPLIT_DAYS = ["Chest, Shoulders & Bi's", "Back & Tri's", "Legs", "Rest"];
+  function fitLoadAnchor(){
+    try{
+      const v = JSON.parse(localStorage.getItem('fit:splitAnchor'));
+      if(v && typeof v.date === 'string' && typeof v.index === 'number') return v;
+    }catch(e){}
+    return null;
+  }
+  function fitSaveAnchor(a){ localStorage.setItem('fit:splitAnchor', JSON.stringify(a)); }
+  function fitEnsureAnchor(){
+    let a = fitLoadAnchor();
+    if(!a){ a = { date: ymdToday(), index: 0 }; fitSaveAnchor(a); }
+    return a;
+  }
+  function fitCycleIndexForDate(ymd){
+    const a = fitEnsureAnchor();
+    const diff = fnSchDaysBetween(a.date, ymd);
+    return ((a.index + diff) % 4 + 4) % 4;
+  }
+  function fitSetTodayIndex(idx){
+    fitSaveAnchor({ date: ymdToday(), index: idx });
+    fitRenderSplit();
+  }
+  function fitOnTodaySelectChange(){
+    fitSetTodayIndex(Number(document.getElementById('fitTodaySelect').value));
+  }
+  function fitFmtDateShort(ymd){
+    const [y,m,d] = ymd.split('-').map(Number);
+    return new Date(Date.UTC(y,m-1,d)).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+  }
+  function fitFmtDuration(sec){
+    if(sec == null) return '—';
+    const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    if(h>0) return `${h}h ${m}m`;
+    if(m>0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+  function fitRenderSplit(){
+    const today = ymdToday();
+    const todayIdx = fitCycleIndexForDate(today);
+    const lbl = document.getElementById('fitTodayLabel');
+    if(lbl) lbl.textContent = FIT_SPLIT_DAYS[todayIdx];
+    const sel = document.getElementById('fitTodaySelect');
+    if(sel) sel.value = String(todayIdx);
+    const strip = document.getElementById('fitUpcomingStrip');
+    if(strip){
+      let html = '';
+      for(let i=1;i<=3;i++){
+        const d = addDaysYMD(today, i);
+        const idx = fitCycleIndexForDate(d);
+        html += `<div style="flex:1;min-width:100px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;">
+          <div style="font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;">${fitFmtDateShort(d)}</div>
+          <div style="font-size:12.5px;font-weight:600;">${escapeHtml(FIT_SPLIT_DAYS[idx])}</div>
+        </div>`;
+      }
+      strip.innerHTML = html;
+    }
+  }
+
+  /* ---- Routine data model ----
+     A Routine has Groups (e.g. "Bench Press"); each Group holds a tree of Nodes. A Node either
+     has `children` (more variations to drill into, e.g. "Incline" branching into
+     Dumbbell/Barbell/Smith) or a `leaf` spec (it's directly loggable). Every leaf tracks
+     progressive overload completely separately, keyed by its own id PLUS the weight-recording
+     mode used that session (see fitTrackKey) -- so Incline Dumbbell Bench and Flat Bench have
+     entirely separate histories, and so do a bodyweight vs. a weighted Pushup. */
+  function fitLeaf(id, name, opts){
+    return { id, name, leaf: Object.assign({ weightModes:['byTotal'], bwOption:false, repRange:null, increment:0 }, opts) };
+  }
+  function fitNode(id, name, children){ return { id, name, children }; }
+  const FIT_ROUTINES = [
+    {
+      id: 'routine-css-bi', name: "Chest, Shoulders & Bi's",
+      groups: [
+        { id:'grp-bench', name:'Bench Press', children:[
+          fitNode('var-incline', 'Incline', [
+            fitLeaf('leaf-incline-db', 'Dumbbell', { weightModes:['byArm'], repRange:[8,10], increment:5 }),
+            fitLeaf('leaf-incline-bb', 'Barbell', { weightModes:['byTotal'], repRange:[6,8], increment:5 }),
+            fitLeaf('leaf-incline-smith', 'Smith', { weightModes:['byTotal'], repRange:[6,8], increment:5 })
+          ]),
+          fitLeaf('leaf-flat-bench', 'Flat', { weightModes:['byTotal'], repRange:[6,8], increment:5 })
+        ]},
+        { id:'grp-ohp', name:'Overhead Press', children:[
+          fitLeaf('leaf-ohp-db', 'Dumbbell', { weightModes:['byArm'], repRange:[8,10], increment:5 }),
+          fitLeaf('leaf-ohp-machine', 'Machine', { weightModes:['byArm','byTotal'], repRange:[8,10], increment:5 })
+        ]},
+        { id:'grp-curls', name:'Curls', children:[
+          fitLeaf('leaf-curls-db', 'Dumbbell', { weightModes:['byArm'], repRange:[8,12], increment:2.5 }),
+          fitLeaf('leaf-curls-bar', 'Bar', { weightModes:['byTotal'], repRange:[8,12], increment:5 })
+        ]},
+        { id:'grp-machpress', name:'Machine Press', children:[
+          fitLeaf('leaf-machpress-incline', 'Incline', { weightModes:['byTotal'], repRange:[8,10], increment:5 }),
+          fitLeaf('leaf-machpress-flat', 'Flat', { weightModes:['byTotal'], repRange:[8,10], increment:5 })
+        ]},
+        { id:'grp-fly', name:'Fly', children:[
+          fitLeaf('leaf-fly-cable', 'Cable', { weightModes:['byArm'], repRange:[10,12], increment:2.5 }),
+          fitLeaf('leaf-fly-pecdeck', 'Pec-Deck', { weightModes:['byTotal'], repRange:[10,12], increment:5 })
+        ]},
+        { id:'grp-lateral', name:'Lateral Raise', children:[
+          fitLeaf('leaf-lateral-cable', 'Cable', { weightModes:['byArm'], repRange:[10,15], increment:2.5 }),
+          fitLeaf('leaf-lateral-db', 'Dumbbell', { weightModes:['byArm'], repRange:[10,15], increment:2.5 }),
+          fitLeaf('leaf-lateral-machine', 'Machine', { weightModes:['byTotal'], repRange:[10,15], increment:5 })
+        ]},
+        { id:'grp-cablecurls', name:'Cable Curls', children:[
+          fitLeaf('leaf-cablecurls-saaway', 'SA Away', { weightModes:['byArm'], repRange:[10,12], increment:2.5 }),
+          fitLeaf('leaf-cablecurls-facing', 'Facing', { weightModes:['byTotal'], repRange:[10,12], increment:2.5 }),
+          fitLeaf('leaf-cablecurls-dbincline', 'DB Incline', { weightModes:['byArm'], repRange:[10,12], increment:2.5 })
+        ]},
+        { id:'grp-finisher', name:'Finisher', children:[
+          fitLeaf('leaf-finisher-pushups', 'Pushups', { weightModes:['byTotal'], bwOption:true, repRange:[8,12], increment:5 }),
+          fitLeaf('leaf-finisher-hanginglegraise', 'Hanging Leg Raise', { weightModes:['byTotal'], bwOption:true, repRange:[8,12], increment:5 })
+        ]}
+      ]
+    }
+  ];
+  const FIT_MODE_LABELS = { byArm:'By Arm', byTotal:'By Total', bodyweight:'Bodyweight' };
+  function fitFindRoutine(routineId){ return FIT_ROUTINES.find(r=>r.id===routineId) || null; }
+  function fitFindGroup(routine, groupId){ return routine.groups.find(g=>g.id===groupId) || null; }
+  function fitFindPathRec(nodes, id, prefix){
+    for(const n of nodes){
+      const path = prefix.concat([n.name]);
+      if(n.id === id) return path;
+      if(n.children){ const found = fitFindPathRec(n.children, id, path); if(found) return found; }
+    }
+    return null;
+  }
+  function fitLeafPath(routine, leafId){
+    for(const g of routine.groups){
+      const path = fitFindPathRec(g.children, leafId, [g.name]);
+      if(path) return path;
+    }
+    return null;
+  }
+  function fitModeOptions(leafNode){
+    const opts = leafNode.leaf.weightModes.slice();
+    if(leafNode.leaf.bwOption) opts.push('bodyweight');
+    return opts;
+  }
+  function fitTrackKey(leafId, mode){ return leafId + ':' + mode; }
+
+  /* ---- Progressive overload guideline: double progression. Each leaf carries its own rep
+     range + weight increment; once the last logged reference set (heaviest weight, ties broken
+     by highest reps) hits the top of the range, the guideline bumps weight and resets the rep
+     target to the bottom of the range -- otherwise it holds weight and just asks for one more
+     rep. Bodyweight-mode tracks have no rep ceiling -- the guideline is simply "beat last time
+     by one rep". ---- */
+  function fitReferenceSet(sets){
+    if(!sets || !sets.length) return null;
+    return sets.reduce((best,s)=>{
+      if(!best) return s;
+      const sw = s.weight||0, bw = best.weight||0;
+      if(sw > bw) return s;
+      if(sw === bw && s.reps > best.reps) return s;
+      return best;
+    }, null);
+  }
+  function fitFindLastLoggedExercise(trackKey){
+    const log = fitLoadLog().slice().sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.at||0) - (a.at||0));
+    for(const session of log){
+      for(const ex of (session.exercises||[])){
+        if(ex.kind === 'routine' && ex.trackKey === trackKey) return ex;
+      }
+    }
+    return null;
+  }
+  function fitComputeGuideline(trackKey, leafSpec, mode){
+    const prior = fitFindLastLoggedExercise(trackKey);
+    if(!prior) return null;
+    const ref = fitReferenceSet(prior.sets);
+    if(!ref) return null;
+    if(mode === 'bodyweight'){ return { reps: ref.reps + 1, weight: null }; }
+    const [lo, hi] = leafSpec.repRange;
+    if(ref.reps >= hi){ return { reps: lo, weight: Math.round((ref.weight + leafSpec.increment)*100)/100 }; }
+    return { reps: Math.min(ref.reps+1, hi), weight: ref.weight };
+  }
+  function fitGuidelineLabel(guideline, mode){
+    if(!guideline) return 'No history yet';
+    if(mode === 'bodyweight') return `${guideline.reps}+ reps`;
+    return `${guideline.reps}+ reps @ ${guideline.weight}lb`;
+  }
+
+  /* ---- Routines tab: read-only tree display ---- */
+  function fitNodeTreeHtml(node, depth){
+    const indent = 10 + depth*16;
+    if(node.leaf){
+      const modeLbl = node.leaf.weightModes.map(m=>FIT_MODE_LABELS[m]).join(' / ') + (node.leaf.bwOption ? ' / Bodyweight option' : '');
+      const rangeLbl = node.leaf.repRange ? `${node.leaf.repRange[0]}-${node.leaf.repRange[1]} reps, +${node.leaf.increment}lb` : '';
+      return `<div style="padding:5px 0 5px ${indent}px;border-top:1px solid var(--border);font-size:12.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span>${escapeHtml(node.name)}</span>
+        <span style="color:var(--muted);font-size:11px;">${escapeHtml(modeLbl)}${rangeLbl?' · '+escapeHtml(rangeLbl):''}</span>
+      </div>`;
+    }
+    return `<div style="padding:5px 0 2px ${indent}px;font-weight:600;font-size:12.5px;">${escapeHtml(node.name)}</div>` +
+      node.children.map(c=>fitNodeTreeHtml(c, depth+1)).join('');
+  }
+  function fitRoutineCardHtml(routine){
+    const groupsHtml = routine.groups.map(g=>`
+      <div class="gr-subhead" style="margin-top:12px;">${escapeHtml(g.name)}</div>
+      ${g.children.map(c=>fitNodeTreeHtml(c, 0)).join('')}
+    `).join('');
+    return `<div style="margin-bottom:18px;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${escapeHtml(routine.name)}</div>
+      ${groupsHtml}
+    </div>`;
+  }
+  function fitRenderRoutines(){
+    const wrap = document.getElementById('fitRoutineList');
+    if(wrap) wrap.innerHTML = FIT_ROUTINES.map(fitRoutineCardHtml).join('');
+  }
+
+  /* ---- Overview tab ---- */
+  function fitRenderOverview(){
+    fitRenderSplit();
+    const card = document.getElementById('fitLastWorkoutCard');
+    if(!card) return;
+    const log = fitLoadLog().slice().sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.at||0) - (a.at||0));
+    if(!log.length){
+      card.innerHTML = `<p class="placeholder-text" style="font-size:11.5px;margin:0;">No workouts logged yet.</p>`;
+      return;
+    }
+    const last = log[0];
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+      <div><b>${escapeHtml(fitFmtDateShort(last.date))}</b> <span class="pill" style="margin-left:6px;">${escapeHtml(last.routineName||last.dayType||'Workout')}</span></div>
+      <span style="font-size:12px;color:var(--muted);">${escapeHtml(fitFmtDuration(last.durationSec))}</span>
+    </div>
+    <div style="margin-top:6px;font-size:12px;color:var(--muted);">${(last.exercises||[]).length} exercise${(last.exercises||[]).length===1?'':'s'} logged</div>`;
+  }
+
+  /* ---- Active session storage: a single in-progress workout (not an array) so it survives a
+     reload; finalized into fit:log (permanent history) once the post-Stop review is dismissed. ---- */
+  function fitLoadSession(){
+    try{
+      const v = JSON.parse(localStorage.getItem('fit:activeSession'));
+      if(v && typeof v.id === 'string') return v;
+    }catch(e){}
+    return null;
+  }
+  function fitSaveSession(s){ localStorage.setItem('fit:activeSession', JSON.stringify(s)); }
+  function fitClearSession(){ localStorage.removeItem('fit:activeSession'); }
+  function fitLoadLog(){
+    try{ const v = JSON.parse(localStorage.getItem('fit:log')); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+  }
+  function fitSaveLog(list){ localStorage.setItem('fit:log', JSON.stringify(list)); }
+
+  /* ---- Log Workout tab ---- */
+  function fitRenderLog(){
+    const session = fitLoadSession();
+    const card = document.getElementById('fitSessionCard');
+    if(card) card.innerHTML = session ? fitSessionBuilderHtml(session) : fitAddWorkoutPromptHtml();
+    fitRenderHistory();
+    fitManageStopwatch();
+  }
+  function fitAddWorkoutPromptHtml(){
+    return `<div class="card-head" style="margin-bottom:0;">
+      <span class="card-title">No workout in progress</span>
+      <button type="button" class="today-btn" onclick="fitOpenAddWorkout()">Add Workout</button>
+    </div>`;
+  }
+  function fitOpenAddWorkout(){
+    if(fitLoadSession()) return;
+    qkCloseDropdown();
+    const routineOpts = FIT_ROUTINES.map(r=>`<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+    document.getElementById('qkModalTitle').textContent = 'Add Workout';
+    document.getElementById('qkModalBody').innerHTML = `
+      <div class="qk-checklist">
+        <div class="qk-sec-title">Date</div>
+        <input type="date" id="fitNewSessionDate" value="${ymdToday()}" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        <div class="qk-sec-title">Routine</div>
+        <select id="fitNewSessionRoutine" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;background:var(--bg);color:var(--text);">
+          ${routineOpts}
+          <option value="">Custom</option>
+        </select>
+        <button type="button" class="today-btn" style="width:100%;" onclick="fitSubmitAddWorkout()">Create Workout</button>
+      </div>`;
+    qkShowModal();
+  }
+  function fitSubmitAddWorkout(){
+    if(fitLoadSession()) return;
+    const date = document.getElementById('fitNewSessionDate').value || ymdToday();
+    const routineId = document.getElementById('fitNewSessionRoutine').value || null;
+    const routine = routineId ? fitFindRoutine(routineId) : null;
+    fitSaveSession({
+      id: 'sess-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),
+      routineId: routine ? routine.id : null,
+      routineName: routine ? routine.name : 'Custom',
+      date, state:'pending', startedAt:null, stoppedAt:null, durationSec:null,
+      exercises: []
+    });
+    qkCloseModal();
+    fitRenderLog();
+  }
+  function fitSessionBuilderHtml(session){
+    if(session.state === 'stopped'){
+      return `<div class="card-head">
+        <span class="card-title">${escapeHtml(session.routineName)} — ${escapeHtml(fitFmtDateShort(session.date))}</span>
+        <button type="button" class="today-btn" onclick="fitShowReview(fitLoadSession())">Review &amp; Finish</button>
+      </div>
+      <p class="placeholder-text" style="font-size:11.5px;margin-top:8px;">Workout stopped (${escapeHtml(fitFmtDuration(session.durationSec))}) — finish the review to save it.</p>`;
+    }
+    const routine = session.routineId ? fitFindRoutine(session.routineId) : null;
+    const stopwatchHtml = session.state === 'active'
+      ? `<span id="fitStopwatchDisplay" style="font-variant-numeric:tabular-nums;font-weight:700;">0:00</span>`
+      : '--:--';
+    const actionBtn = session.state === 'pending'
+      ? `<button type="button" class="today-btn" onclick="fitStartWorkout()">Start Workout</button>`
+      : `<button type="button" class="today-btn" onclick="fitStopWorkout()">Stop Workout</button>`;
+    const remaining = routine ? routine.groups.filter(g=>!session.exercises.some(ex=>ex.kind==='routine' && ex.groupId===g.id)) : [];
+    const remainingHtml = remaining.length
+      ? `<div class="gr-subhead" style="margin-top:14px;">Not Logged Yet</div>
+         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+           ${remaining.map(g=>`<button type="button" class="fn-bal-deposit-btn" onclick="fitOpenPickVariation('${g.id}')" ${session.state==='pending'?'disabled':''}>${escapeHtml(g.name)}</button>`).join('')}
+         </div>`
+      : '';
+    const exercisesHtml = session.exercises.length
+      ? session.exercises.map(fitExerciseCardHtml).join('')
+      : `<p class="placeholder-text" style="font-size:11.5px;margin:10px 0 0;">No exercises logged yet this session.</p>`;
+    return `
+      <div class="card-head">
+        <span class="card-title">${escapeHtml(session.routineName)} — ${escapeHtml(fitFmtDateShort(session.date))}</span>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:13px;">${stopwatchHtml}</span>
+          ${actionBtn}
+        </div>
+      </div>
+      ${remainingHtml}
+      <div class="gr-subhead" style="margin-top:14px;">Exercises</div>
+      ${exercisesHtml}
+      ${session.state === 'active' ? `<button type="button" class="today-btn" style="width:100%;margin-top:12px;" onclick="fitOpenAddExerciseToSession()">Add Exercise</button>` : ''}
+      ${session.state === 'pending' ? `<p class="placeholder-text" style="font-size:11px;margin-top:10px;">Press Start Workout to begin logging.</p>` : ''}
+    `;
+  }
+  function fitExerciseCardHtml(ex){
+    const guidelineLbl = ex.kind === 'routine' ? fitGuidelineLabel(ex.guideline, ex.mode) : null;
+    const pathLbl = ex.kind === 'routine' ? ex.path.join(' › ') : ex.name;
+    const setsHtml = ex.sets.map((s,i)=>fitSetRowEditHtml(ex.id, i, s, ex.mode)).join('');
+    return `<div class="fn-bal-row" style="flex-direction:column;align-items:stretch;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+        <div>
+          <div style="font-weight:600;font-size:13px;">${escapeHtml(pathLbl)}</div>
+          ${guidelineLbl ? `<div style="font-size:11px;color:var(--muted);">Guideline: ${escapeHtml(guidelineLbl)}</div>` : ''}
+        </div>
+        <button type="button" class="fn-bal-deposit-btn" onclick="fitRemoveExercise('${ex.id}')">Remove</button>
+      </div>
+      <div style="margin-top:8px;">${setsHtml}</div>
+      <button type="button" class="today-btn" style="margin-top:6px;" onclick="fitAddSetToExercise('${ex.id}')">+ Add Set</button>
+    </div>`;
+  }
+  function fitSetRowEditHtml(exId, idx, set, mode){
+    const weightField = mode === 'bodyweight'
+      ? ''
+      : `<input type="number" value="${set.weight!=null?set.weight:''}" min="0" step="0.5" placeholder="Weight" onchange="fitUpdateSetField('${exId}',${idx},'weight',this.value)" style="flex:1;padding:6px 8px;border-radius:7px;border:1px solid var(--border);font-size:12px;">`;
+    return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+      <span style="width:16px;font-size:11px;color:var(--muted);">${idx+1}</span>
+      <input type="number" value="${set.reps!=null?set.reps:''}" min="0" placeholder="Reps" onchange="fitUpdateSetField('${exId}',${idx},'reps',this.value)" style="flex:1;padding:6px 8px;border-radius:7px;border:1px solid var(--border);font-size:12px;">
+      ${weightField}
+      <button type="button" class="icon-btn" onclick="fitRemoveSet('${exId}',${idx})">✕</button>
+    </div>`;
+  }
+  function fitUpdateSetField(exId, idx, field, value){
+    const session = fitLoadSession();
+    if(!session) return;
+    const ex = session.exercises.find(e=>e.id===exId);
+    if(!ex || !ex.sets[idx]) return;
+    const num = parseFloat(value);
+    ex.sets[idx][field] = isNaN(num) ? 0 : num;
+    fitSaveSession(session);
+  }
+  function fitAddSetToExercise(exId){
+    const session = fitLoadSession();
+    if(!session) return;
+    const ex = session.exercises.find(e=>e.id===exId);
+    if(!ex) return;
+    const last = ex.sets[ex.sets.length-1];
+    ex.sets.push({ reps: last ? last.reps : 0, weight: last ? last.weight : 0 });
+    fitSaveSession(session);
+    fitRenderLog();
+  }
+  function fitRemoveSet(exId, idx){
+    const session = fitLoadSession();
+    if(!session) return;
+    const ex = session.exercises.find(e=>e.id===exId);
+    if(!ex) return;
+    ex.sets.splice(idx,1);
+    fitSaveSession(session);
+    fitRenderLog();
+  }
+  function fitRemoveExercise(exId){
+    const session = fitLoadSession();
+    if(!session) return;
+    session.exercises = session.exercises.filter(e=>e.id!==exId);
+    fitSaveSession(session);
+    fitRenderLog();
+  }
+
+  /* ---- Add Exercise picker: drills down a routine's variation tree (Group -> Node -> ... ->
+     leaf), then a weight-recording mode if the leaf offers more than one, or falls through to a
+     plain Custom exercise name. Picker-in-progress state is transient UI state, not persisted. ---- */
+  let fitPickerRoutineId = null;
+  let fitPickerGroupId = null;
+  let fitPickerPath = [];
+  let fitPickerMode = null;
+  function fitOpenAddExerciseToSession(){
+    const session = fitLoadSession();
+    if(!session) return;
+    fitPickerRoutineId = session.routineId;
+    fitPickerGroupId = null;
+    fitPickerPath = [];
+    fitPickerMode = null;
+    qkCloseDropdown();
+    document.getElementById('qkModalTitle').textContent = 'Add Exercise';
+    fitRenderPickerModal();
+    qkShowModal();
+  }
+  function fitOpenPickVariation(groupId){
+    const session = fitLoadSession();
+    if(!session) return;
+    fitPickerRoutineId = session.routineId;
+    fitPickerGroupId = groupId;
+    fitPickerPath = [];
+    fitPickerMode = null;
+    qkCloseDropdown();
+    document.getElementById('qkModalTitle').textContent = 'Add Exercise';
+    fitRenderPickerModal();
+    qkShowModal();
+  }
+  function fitPickerLeafNode(){
+    const routine = fitFindRoutine(fitPickerRoutineId);
+    if(!routine || !fitPickerGroupId || !fitPickerPath.length) return null;
+    const group = fitFindGroup(routine, fitPickerGroupId);
+    if(!group) return null;
+    let nodes = group.children;
+    let node = null;
+    for(const chosenId of fitPickerPath){
+      node = nodes.find(n=>n.id===chosenId);
+      if(!node) return null;
+      nodes = node.children || [];
+    }
+    return node && node.leaf ? node : null;
+  }
+  function fitPickerOnGroupChange(groupId){
+    fitPickerGroupId = groupId || null;
+    fitPickerPath = [];
+    fitPickerMode = null;
+    fitRenderPickerModal();
+  }
+  function fitPickerOnDepthChange(depth, nodeId){
+    fitPickerPath = fitPickerPath.slice(0, depth).concat(nodeId ? [nodeId] : []);
+    fitPickerMode = null;
+    fitRenderPickerModal();
+  }
+  function fitPickerOnModeChange(mode){ fitPickerMode = mode || null; }
+  function fitRenderPickerModal(){
+    const body = document.getElementById('qkModalBody');
+    if(!body) return;
+    const routine = fitPickerRoutineId ? fitFindRoutine(fitPickerRoutineId) : null;
+    let html = `<div class="qk-checklist">`;
+    if(routine){
+      html += `<div class="qk-sec-title">Group</div>
+        <select onchange="fitPickerOnGroupChange(this.value)" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;background:var(--bg);color:var(--text);">
+          <option value="">— Choose —</option>
+          ${routine.groups.map(g=>`<option value="${g.id}" ${fitPickerGroupId===g.id?'selected':''}>${escapeHtml(g.name)}</option>`).join('')}
+        </select>`;
+      if(fitPickerGroupId){
+        const group = fitFindGroup(routine, fitPickerGroupId);
+        if(group){
+          let nodes = group.children;
+          for(let depth=0; nodes && nodes.length; depth++){
+            html += `<div class="qk-sec-title">${depth===0 ? 'Variation' : 'Sub-Variation'}</div>
+              <select onchange="fitPickerOnDepthChange(${depth}, this.value)" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;background:var(--bg);color:var(--text);">
+                <option value="">— Choose —</option>
+                ${nodes.map(n=>`<option value="${n.id}" ${fitPickerPath[depth]===n.id?'selected':''}>${escapeHtml(n.name)}</option>`).join('')}
+              </select>`;
+            const chosenId = fitPickerPath[depth];
+            if(!chosenId) break;
+            const chosenNode = nodes.find(n=>n.id===chosenId);
+            nodes = (chosenNode && chosenNode.children) ? chosenNode.children : null;
+          }
+        }
+      }
+      const leafNode = fitPickerLeafNode();
+      if(leafNode){
+        const modeOpts = fitModeOptions(leafNode);
+        if(modeOpts.length > 1){
+          html += `<div class="qk-sec-title">Log As</div>
+            <select onchange="fitPickerOnModeChange(this.value)" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;background:var(--bg);color:var(--text);">
+              <option value="">— Choose —</option>
+              ${modeOpts.map(m=>`<option value="${m}">${FIT_MODE_LABELS[m]}</option>`).join('')}
+            </select>`;
+        } else {
+          fitPickerMode = modeOpts[0];
+        }
+        html += `<button type="button" class="today-btn" style="width:100%;margin-top:4px;" onclick="fitConfirmAddRoutineExercise()">Add Exercise</button>`;
+      }
+      html += `<div class="gr-subhead" style="margin-top:16px;">— or —</div>`;
+    }
+    html += `
+      <div class="qk-sec-title">Custom Exercise Name</div>
+      <input type="text" id="fitCustomExerciseName" placeholder="e.g. Farmer Carries" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+      <button type="button" class="today-btn" style="width:100%;" onclick="fitConfirmAddCustomExercise()">Add Custom Exercise</button>
+    </div>`;
+    body.innerHTML = html;
+  }
+  function fitConfirmAddRoutineExercise(){
+    const leafNode = fitPickerLeafNode();
+    if(!leafNode) return;
+    const modeOpts = fitModeOptions(leafNode);
+    if(modeOpts.length > 1 && !fitPickerMode) return;
+    const mode = fitPickerMode || modeOpts[0];
+    const routine = fitFindRoutine(fitPickerRoutineId);
+    const path = fitLeafPath(routine, leafNode.id);
+    const trackKey = fitTrackKey(leafNode.id, mode);
+    const guideline = fitComputeGuideline(trackKey, leafNode.leaf, mode);
+    const session = fitLoadSession();
+    if(!session) return;
+    session.exercises.push({
+      id: 'ex-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),
+      kind: 'routine', groupId: fitPickerGroupId, leafId: leafNode.id,
+      trackKey, mode, path, name: leafNode.name, guideline,
+      sets: [ { reps:0, weight:0 } ]
+    });
+    fitSaveSession(session);
+    qkCloseModal();
+    fitRenderLog();
+  }
+  function fitConfirmAddCustomExercise(){
+    const nameInp = document.getElementById('fitCustomExerciseName');
+    const name = nameInp ? nameInp.value.trim() : '';
+    if(!name) return;
+    const session = fitLoadSession();
+    if(!session) return;
+    session.exercises.push({
+      id: 'ex-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),
+      kind: 'custom', name, sets: [ { reps:0, weight:0 } ]
+    });
+    fitSaveSession(session);
+    qkCloseModal();
+    fitRenderLog();
+  }
+
+  /* ---- Start/Stop + stopwatch. Elapsed time is always recomputed from the stored startedAt
+     timestamp (never an in-memory counter), so it survives a page reload mid-workout. ---- */
+  function fitStartWorkout(){
+    const session = fitLoadSession();
+    if(!session || session.state !== 'pending') return;
+    session.state = 'active';
+    session.startedAt = Date.now();
+    fitSaveSession(session);
+    fitRenderLog();
+  }
+  let fitStopwatchInterval = null;
+  function fitManageStopwatch(){
+    if(fitStopwatchInterval){ clearInterval(fitStopwatchInterval); fitStopwatchInterval = null; }
+    const logView = document.getElementById('view-fitness-log');
+    if(!logView || logView.style.display === 'none') return;
+    const session = fitLoadSession();
+    if(!session || session.state !== 'active') return;
+    fitStopwatchInterval = setInterval(fitTickStopwatch, 1000);
+    fitTickStopwatch();
+  }
+  function fitTickStopwatch(){
+    const session = fitLoadSession();
+    const el = document.getElementById('fitStopwatchDisplay');
+    if(!session || session.state !== 'active' || !el){
+      if(fitStopwatchInterval){ clearInterval(fitStopwatchInterval); fitStopwatchInterval = null; }
+      return;
+    }
+    el.textContent = fitFmtStopwatch(Math.floor((Date.now() - session.startedAt)/1000));
+  }
+  function fitFmtStopwatch(sec){
+    const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    const ss = String(s).padStart(2,'0');
+    return h>0 ? `${h}:${String(m).padStart(2,'0')}:${ss}` : `${m}:${ss}`;
+  }
+  function fitStopWorkout(){
+    const session = fitLoadSession();
+    if(!session || session.state !== 'active') return;
+    session.stoppedAt = Date.now();
+    session.durationSec = Math.max(0, Math.floor((session.stoppedAt - session.startedAt)/1000));
+    session.state = 'stopped';
+    fitSaveSession(session);
+    if(fitStopwatchInterval){ clearInterval(fitStopwatchInterval); fitStopwatchInterval = null; }
+    fitShowReview(session);
+  }
+
+  /* ---- Post-workout review: compares each routine exercise's actual reference set against the
+     guideline that was frozen onto it when it was added (before the sets were logged), and notes
+     whether the goal was met -- exactly the "did I hit progressive overload" check requested. ---- */
+  function fitExerciseResult(ex){
+    if(ex.kind !== 'routine' || !ex.guideline) return null;
+    const ref = fitReferenceSet(ex.sets);
+    if(!ref) return { met:null, note:'No sets logged.' };
+    if(ex.mode === 'bodyweight'){
+      const met = ref.reps >= ex.guideline.reps;
+      return { met, note: met
+        ? `Goal met — ${ex.guideline.reps}+ reps, you got ${ref.reps}.`
+        : `Not quite — aimed for ${ex.guideline.reps} reps, got ${ref.reps}. Same target next time.` };
+    }
+    const met = (ref.weight||0) >= ex.guideline.weight && ref.reps >= ex.guideline.reps;
+    return { met, note: met
+      ? `Goal met — ${ex.guideline.weight}lb × ${ex.guideline.reps}+. Bump weight next session.`
+      : `Not quite — aimed for ${ex.guideline.weight}lb × ${ex.guideline.reps}, got ${ref.weight||0}lb × ${ref.reps}. Same target next time.` };
+  }
+  function fitReviewRowHtml(ex){
+    const result = fitExerciseResult(ex);
+    const pathLbl = ex.kind === 'routine' ? ex.path.join(' › ') : ex.name;
+    const setsLbl = ex.sets.map(s=> ex.mode==='bodyweight' ? `${s.reps} reps` : `${s.reps}×${s.weight}lb`).join(', ');
+    let noteHtml = '';
+    if(result){
+      const icon = result.met === true ? '✅' : result.met === false ? '➖' : 'ℹ️';
+      noteHtml = `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${icon} ${escapeHtml(result.note)}</div>`;
+    } else if(ex.kind === 'routine'){
+      noteHtml = `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">First time logging this — no prior guideline to compare against yet.</div>`;
+    }
+    return `<div style="padding:8px 0;border-top:1px solid var(--border);">
+      <div style="font-weight:600;font-size:13px;">${escapeHtml(pathLbl)}</div>
+      <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(setsLbl)}</div>
+      ${noteHtml}
+    </div>`;
+  }
+  function fitShowReview(session){
+    document.getElementById('qkModalTitle').textContent = 'Workout Review';
+    document.getElementById('qkModalBody').innerHTML = `<div class="qk-checklist">
+      <p class="placeholder-text" style="font-size:11.5px;margin:0 0 8px;">${escapeHtml(session.routineName)} — ${escapeHtml(fitFmtDuration(session.durationSec))}</p>
+      ${session.exercises.map(fitReviewRowHtml).join('')}
+      <button type="button" class="today-btn" style="width:100%;margin-top:14px;" onclick="fitFinishSession()">Done</button>
+    </div>`;
+    qkShowModal();
+  }
+  function fitFinishSession(){
+    const session = fitLoadSession();
+    if(!session) return;
+    const log = fitLoadLog();
+    log.push(session);
+    fitSaveLog(log);
+    fitClearSession();
+    qkCloseModal();
+    fitRenderLog();
+    fitRenderOverview();
+  }
+
+  /* ---- History: by-day list of finished sessions. Defensive against the old pre-routine log
+     shape (plain {name,sets} exercises with no kind/path) so any already-saved data still
+     renders instead of breaking. ---- */
+  function fitHistoryRowHtml(session){
+    const durLbl = fitFmtDuration(session.durationSec);
+    const exLines = (session.exercises||[]).map(ex=>{
+      const pathLbl = ex.kind === 'routine' ? (ex.path||[ex.name]).join(' › ') : (ex.name||'Exercise');
+      const setsLbl = (ex.sets||[]).map(s=> ex.mode==='bodyweight' ? `${s.reps} reps` : `${s.reps}×${s.weight}lb`).join(', ');
+      return `${escapeHtml(pathLbl)}: ${escapeHtml(setsLbl)}`;
+    }).join('<br>');
+    return `<div class="fn-bal-row" style="flex-direction:column;align-items:stretch;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div><b>${escapeHtml(fitFmtDateShort(session.date))}</b> <span class="pill" style="margin-left:6px;">${escapeHtml(session.routineName||session.dayType||'Workout')}</span> <span style="font-size:11px;color:var(--muted);margin-left:6px;">${durLbl}</span></div>
+        <button type="button" class="fn-bal-deposit-btn" onclick="fitRemoveSession('${session.id}')">Remove</button>
+      </div>
+      <div style="margin-top:6px;font-size:12px;color:var(--muted);">${exLines}</div>
+    </div>`;
+  }
+  function fitRemoveSession(id){
+    fitSaveLog(fitLoadLog().filter(s=>s.id!==id));
+    fitRenderHistory();
+    fitRenderOverview();
+  }
+  function fitRenderHistory(){
+    const wrap = document.getElementById('fitHistoryList');
+    if(!wrap) return;
+    const log = fitLoadLog().slice().sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.at||0) - (a.at||0));
+    wrap.innerHTML = log.length ? log.map(fitHistoryRowHtml).join('') : `<p class="placeholder-text" style="font-size:11.5px;margin:4px 0 0;">No workouts logged yet.</p>`;
   }
 
   /* ---------- overview: Running Balance total, remaining debt, net worth — feeds the
@@ -5698,11 +7005,14 @@
   }
 
   /* ---------- Upcoming Income & Bills: user-entered pay schedule, shown as a compact
-     Week/Month calendar in the Finance tab. Separate from FN_UPCOMING_BILLS (the older
-     manual Home-screen list) and from the income/expense ledger (nothing here posts to an
-     account until you actually log the real transaction) -- this is purely a forward-looking
-     schedule. Items can repeat weekly/biweekly/monthly; occurrences are projected on demand
-     for whatever date range is visible, never stored. */
+     Week/Month calendar in the Finance tab and also feeding the Home screen's Upcoming
+     Bills card (see fnRenderBills() below) -- both screens read the same fn:schedule list,
+     so there's exactly one bill list, not two. Separate from the income/expense ledger:
+     nothing here posts to an account on its own -- it's a forward-looking schedule until you
+     press Pay on a bill item, which logs a real expense (see fnSchOpenPay/fnSchSubmitPay) and
+     advances (or removes, for one-time bills) the schedule item. Items can repeat
+     weekly/biweekly/monthly; occurrences are projected on demand for whatever date range is
+     visible, never stored per-occurrence. */
   let fnSchMode = 'week';
   let fnSchWeekAnchor = null;
   let fnSchMonthAnchor = null;
@@ -5710,9 +7020,12 @@
     try{ const v = JSON.parse(localStorage.getItem('fn:schedule')); return Array.isArray(v)?v:[]; }catch(e){ return []; }
   }
   function fnSchSave(list){ localStorage.setItem('fn:schedule', JSON.stringify(list)); }
-  function fnSchAdd(kind, name, date, amount, repeat){
+  /* cat/sub classify a bill against the same expense categories as the ledger (fnExpenseCats())
+     so paying it can log straight into the right Monthly Budget bucket instead of a generic
+     "Bills" catch-all -- see fnSchOpenPay/fnSchSubmitPay. Not meaningful for kind:'income'. */
+  function fnSchAdd(kind, name, date, amount, repeat, cat, sub){
     const list = fnSchLoad();
-    list.push({ id:'sch-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), kind, name, date, amount: Math.round(amount*100)/100, repeat: repeat||'none' });
+    list.push({ id:'sch-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), kind, name, date, amount: Math.round(amount*100)/100, repeat: repeat||'none', cat: cat||null, sub: sub||null });
     fnSchSave(list);
   }
   function fnSchRemove(id){
@@ -5770,6 +7083,40 @@
       });
     });
     return byDay;
+  }
+  /* The single next occurrence of one schedule item on or after fromYMD (defaults to today) --
+     used by the Upcoming Bills cards (Home + Finance) to show/pay "the next time this bill is
+     due" rather than a whole projected range. A one-time item just returns its own date (even
+     if that's in the past, so an overdue one-time bill still surfaces instead of disappearing). */
+  function fnSchNextOccurrence(item, fromYMD){
+    fromYMD = fromYMD || ymdToday();
+    if(!item.date) return null;
+    const repeat = item.repeat || 'none';
+    if(repeat === 'none') return item.date;
+    if(repeat === 'weekly' || repeat === 'biweekly'){
+      const step = repeat === 'weekly' ? 7 : 14;
+      let cur = item.date;
+      if(cur < fromYMD){
+        const diff = fnSchDaysBetween(cur, fromYMD);
+        const steps = Math.ceil(diff / step);
+        cur = addDaysYMD(cur, steps*step);
+      }
+      return cur;
+    }
+    if(repeat === 'monthly'){
+      const anchorDay = Number(item.date.split('-')[2]);
+      let cursorMonth = item.date < fromYMD ? startOfMonth(fromYMD) : startOfMonth(item.date);
+      for(let i=0;i<24;i++){
+        const [y,m] = cursorMonth.split('-').map(Number);
+        const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const clampedDay = Math.min(anchorDay, daysInMonth);
+        const occ = `${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(clampedDay).padStart(2,'0')}`;
+        if(occ >= item.date && occ >= fromYMD) return occ;
+        cursorMonth = startOfNextMonth(cursorMonth);
+      }
+      return null;
+    }
+    return item.date;
   }
   function fnSchRenderSummary(startYMD, endExclusiveYMD){
     const byDay = fnSchOccurrencesForRange(startYMD, endExclusiveYMD);
@@ -5854,12 +7201,56 @@
     fnSchMonthAnchor = ymdToday();
     fnSchRender();
   }
+  /* Shared category+sub picker for bill classification -- same category set as the ledger's
+     Add Income/Expense modal (fnExpenseCats()), reused across the persistent Add-to-Schedule
+     form, the Edit modal, and the Pay modal via an id `prefix` so none of their elements
+     collide. "Uncategorized" stays a valid choice (falls back to a generic Bills entry when
+     paid) so nothing breaks for bills added before this existed. */
+  function fnSchCatOptionsHtml(selectedCat){
+    return '<option value="">Category (optional)</option>' + fnExpenseCats()
+      .map(c=>`<option value="${escapeHtml(c.name)}"${c.name===selectedCat?' selected':''}>${escapeHtml(c.name)}</option>`)
+      .join('');
+  }
+  function fnSchRenderCatSub(prefix, selectedSub){
+    const catSel = document.getElementById(prefix+'CatSelect');
+    const wrap = document.getElementById(prefix+'SubWrap');
+    if(!catSel || !wrap) return;
+    const cat = fnExpenseCats().find(c=>c.name===catSel.value);
+    if(cat && cat.subs && cat.subs.length){
+      wrap.innerHTML = `<select id="${prefix}SubSelect" style="width:100%;padding:8px 9px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;background:var(--bg);color:var(--text);">
+        ${cat.subs.map(s=>`<option value="${escapeHtml(s)}"${s===selectedSub?' selected':''}>${escapeHtml(s)}</option>`).join('')}
+      </select>`;
+    } else {
+      wrap.innerHTML = '';
+    }
+  }
+  /* The persistent Add-to-Schedule form's category picker only makes sense for Bill -- hide it
+     (and let fnSchSubmitAdd skip it) when Income is picked instead. */
+  function fnSchToggleCatRow(){
+    const kindInp = document.getElementById('fnSchKindInput');
+    const row = document.getElementById('fnSchCatRow');
+    if(!kindInp || !row) return;
+    row.style.display = kindInp.value === 'bill' ? '' : 'none';
+  }
+  function fnSchInitCatSelect(){
+    const sel = document.getElementById('fnSchCatSelect');
+    if(!sel) return;
+    sel.innerHTML = fnSchCatOptionsHtml('');
+    fnSchRenderCatSub('fnSch');
+    fnSchToggleCatRow();
+  }
   function fnSchRowHtml(it){
     const dateLbl = it.date ? new Date(it.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
     const repeatLbl = it.repeat && it.repeat!=='none' ? ' · '+it.repeat : '';
+    const catLbl = it.cat ? ' · '+escapeHtml(it.cat) : '';
+    const payBtn = it.kind==='bill' ? `<button type="button" class="today-btn" style="padding:5px 10px;font-size:11px;" onclick="fnSchOpenPay('${it.id}')">Pay</button>` : '';
     return `<div class="lt-log-item" data-id="${escapeHtml(it.id)}">
-      <span><span class="fn-sch-dot ${it.kind}"></span>${escapeHtml(it.name)} · ${dateLbl}${repeatLbl} · ${fnFmtMoney(it.amount)}</span>
-      <button class="lt-log-rm" onclick="fnSchRemove('${it.id}')">×</button>
+      <span><span class="fn-sch-dot ${it.kind}"></span>${escapeHtml(it.name)}${catLbl} · ${dateLbl}${repeatLbl} · ${fnFmtMoney(it.amount)}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        ${payBtn}
+        <button type="button" class="today-btn" style="padding:5px 10px;font-size:11px;background:transparent;" onclick="fnSchOpenEdit('${it.id}')">Edit</button>
+        <button class="lt-log-rm" onclick="fnSchRemove('${it.id}')">×</button>
+      </div>
     </div>`;
   }
   function fnSchRenderList(){
@@ -5873,13 +7264,20 @@
     const dateInp = document.getElementById('fnSchDateInput');
     const amtInp = document.getElementById('fnSchAmountInput');
     const repeatInp = document.getElementById('fnSchRepeatInput');
+    const catInp = document.getElementById('fnSchCatSelect');
+    const subInp = document.getElementById('fnSchSubSelect');
     if(!nameInp || !dateInp || !amtInp) return;
     const name = nameInp.value.trim();
     const date = dateInp.value;
     const amount = parseFloat(amtInp.value);
     if(!name || !date || !amount || amount<=0) return;
-    fnSchAdd(kindInp ? kindInp.value : 'bill', name, date, amount, repeatInp ? repeatInp.value : 'none');
+    const kind = kindInp ? kindInp.value : 'bill';
+    const cat = (kind==='bill' && catInp && catInp.value) ? catInp.value : null;
+    const sub = (cat && subInp) ? subInp.value : null;
+    fnSchAdd(kind, name, date, amount, repeatInp ? repeatInp.value : 'none', cat, sub);
     nameInp.value=''; dateInp.value=''; amtInp.value='';
+    if(catInp) catInp.value = '';
+    fnSchRenderCatSub('fnSch');
     fnSchRenderAll();
   }
   function fnSchRenderAll(){
@@ -5887,28 +7285,184 @@
     if(!fnSchMonthAnchor) fnSchMonthAnchor = ymdToday();
     fnSchRender();
     fnSchRenderList();
+    fnRenderBills();
   }
 
-  /* ---------- upcoming bills: check off / cross out, persisted (manual list, unrelated
-     to the ledger — see FN_UPCOMING_BILLS above) ---------- */
-  function hmBillKey(b){ return b.name + '|' + b.date; }
-  function hmLoadCheckedBills(){
-    try{ return new Set(JSON.parse(localStorage.getItem('zeBillsChecked')||'[]')); }catch(e){ return new Set(); }
+  /* ---------- Edit an existing schedule item (income or bill) -- same fields as the Add
+     form, just pre-filled and saved in place instead of pushed as a new item. ---------- */
+  function fnSchOpenEdit(id){
+    const item = fnSchLoad().find(i=>i.id===id);
+    if(!item) return;
+    qkCloseDropdown();
+    document.getElementById('qkModalTitle').textContent = 'Edit — ' + item.name;
+    document.getElementById('qkModalBody').innerHTML = `
+      <div class="qk-checklist">
+        <div class="qk-sec-title">Name</div>
+        <input type="text" id="fnSchEditNameInput" value="${escapeHtml(item.name)}" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        <div class="qk-sec-title">Type</div>
+        <select id="fnSchEditKindInput" onchange="fnSchToggleEditCatWrap()" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+          <option value="bill"${item.kind==='bill'?' selected':''}>Bill</option>
+          <option value="income"${item.kind==='income'?' selected':''}>Income</option>
+        </select>
+        <div id="fnSchEditCatWrap" style="display:${item.kind==='bill'?'':'none'};">
+          <div class="qk-sec-title">Category</div>
+          <select id="fnSchEditCatSelect" onchange="fnSchRenderCatSub('fnSchEdit')" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+            ${fnSchCatOptionsHtml(item.cat)}
+          </select>
+          <div id="fnSchEditSubWrap" style="margin-bottom:12px;"></div>
+        </div>
+        <div class="qk-sec-title">Date</div>
+        <input type="date" id="fnSchEditDateInput" value="${item.date||''}" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        <div class="qk-sec-title">Amount</div>
+        <input type="number" id="fnSchEditAmountInput" value="${item.amount}" min="0" step="0.01" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        <div class="qk-sec-title">Repeat</div>
+        <select id="fnSchEditRepeatInput" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:14px;">
+          <option value="none"${!item.repeat||item.repeat==='none'?' selected':''}>Does not repeat</option>
+          <option value="weekly"${item.repeat==='weekly'?' selected':''}>Weekly</option>
+          <option value="biweekly"${item.repeat==='biweekly'?' selected':''}>Biweekly</option>
+          <option value="monthly"${item.repeat==='monthly'?' selected':''}>Monthly</option>
+        </select>
+        <button type="button" class="today-btn" style="width:100%;" onclick="fnSchSubmitEdit('${id}')">Save Changes</button>
+      </div>`;
+    fnSchRenderCatSub('fnSchEdit', item.sub);
+    qkShowModal();
   }
-  function hmSaveCheckedBills(set){ localStorage.setItem('zeBillsChecked', JSON.stringify([...set])); }
+  function fnSchToggleEditCatWrap(){
+    const kindInp = document.getElementById('fnSchEditKindInput');
+    const wrap = document.getElementById('fnSchEditCatWrap');
+    if(!kindInp || !wrap) return;
+    wrap.style.display = kindInp.value === 'bill' ? '' : 'none';
+  }
+  function fnSchSubmitEdit(id){
+    const nameInp = document.getElementById('fnSchEditNameInput');
+    const kindInp = document.getElementById('fnSchEditKindInput');
+    const dateInp = document.getElementById('fnSchEditDateInput');
+    const amtInp = document.getElementById('fnSchEditAmountInput');
+    const repeatInp = document.getElementById('fnSchEditRepeatInput');
+    const catInp = document.getElementById('fnSchEditCatSelect');
+    const subInp = document.getElementById('fnSchEditSubSelect');
+    if(!nameInp || !dateInp || !amtInp) return;
+    const name = nameInp.value.trim();
+    const date = dateInp.value;
+    const amount = parseFloat(amtInp.value);
+    if(!name || !date || !amount || amount<=0) return;
+    const list = fnSchLoad();
+    const item = list.find(i=>i.id===id);
+    if(!item) return;
+    const kind = kindInp ? kindInp.value : item.kind;
+    item.name = name;
+    item.kind = kind;
+    item.date = date;
+    item.amount = Math.round(amount*100)/100;
+    item.repeat = repeatInp ? repeatInp.value : item.repeat;
+    item.cat = (kind==='bill' && catInp && catInp.value) ? catInp.value : null;
+    item.sub = (item.cat && subInp) ? subInp.value : null;
+    fnSchSave(list);
+    qkCloseModal();
+    fnRenderAll();
+  }
+
+  /* ---------- Pay a bill: logs a real expense (date/amount/account/category, same account
+     picker as Debts "Make Payment") using the bill's classified category so it lands in the
+     right Monthly Budget bucket, then either removes the schedule item (one-time bill, already
+     paid) or advances it to its next occurrence after the one just paid (recurring bill, so it
+     keeps showing up next cycle instead of disappearing for good). Whatever category is chosen
+     at pay time is saved back onto the bill, so a recurring bill remembers its classification
+     next time without having to re-pick it. ---------- */
+  function fnSchOpenPay(id){
+    const item = fnSchLoad().find(i=>i.id===id);
+    if(!item || item.kind !== 'bill') return;
+    const occ = fnSchNextOccurrence(item) || item.date;
+    qkCloseDropdown();
+    document.getElementById('qkModalTitle').textContent = 'Pay — ' + item.name;
+    document.getElementById('qkModalBody').innerHTML = `
+      <div class="qk-checklist">
+        <input type="hidden" id="fnSchPayOccurrenceInput" value="${occ||''}">
+        <div class="qk-sec-title">Category</div>
+        <select id="fnSchPayCatSelect" onchange="fnSchRenderCatSub('fnSchPay')" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+          ${fnSchCatOptionsHtml(item.cat)}
+        </select>
+        <div id="fnSchPaySubWrap" style="margin-bottom:12px;"></div>
+        <div class="qk-sec-title">Amount</div>
+        <input type="number" id="fnSchPayAmountInput" value="${item.amount}" min="0" step="0.01" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        <div class="qk-sec-title">Date Paid</div>
+        <input type="date" id="fnSchPayDateInput" value="${occ||''}" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:12px;">
+        ${fnAccountSelectHtml('Pay from')}
+        <div class="qk-sec-title">Note (optional)</div>
+        <input type="text" id="fnSchPayNoteInput" placeholder="Note" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;margin-bottom:14px;">
+        <button type="button" class="today-btn" style="width:100%;" onclick="fnSchSubmitPay('${id}')">Log Payment</button>
+        <p class="placeholder-text" style="font-size:11px;margin-top:10px;">Logs as an expense in the category you pick above -- which is what puts it toward the right Monthly Budget bucket${item.repeat && item.repeat!=='none' ? ' -- and advances this bill to its next due date.' : ' -- and removes this one-time bill from Upcoming Bills.'}</p>
+      </div>`;
+    fnSchRenderCatSub('fnSchPay', item.sub);
+    fnRenderAcctSubSelect();
+    qkShowModal();
+  }
+  function fnSchSubmitPay(id){
+    const list = fnSchLoad();
+    const item = list.find(i=>i.id===id);
+    if(!item) return;
+    const amtInp = document.getElementById('fnSchPayAmountInput');
+    const dateInp = document.getElementById('fnSchPayDateInput');
+    const noteInp = document.getElementById('fnSchPayNoteInput');
+    const occInp = document.getElementById('fnSchPayOccurrenceInput');
+    const acctSel = document.getElementById('fnAccountSelect');
+    const catInp = document.getElementById('fnSchPayCatSelect');
+    const subInp = document.getElementById('fnSchPaySubSelect');
+    const amt = parseFloat(amtInp.value);
+    const dateVal = dateInp.value;
+    if(!amt || amt<=0 || !dateVal) return;
+    const whenISO = new Date(dateVal+'T12:00:00').toISOString();
+    const chosenCat = (catInp && catInp.value) ? catInp.value : 'Bills';
+    // A category with its own sub-list (DUI Expenses, Debt Payoff) uses that as the ledger
+    // sub-detail; everything else keeps the bill's own name there instead, same as before this
+    // feature existed, so the log entry still reads e.g. "Rent — Electric Bill".
+    const chosenSub = (subInp && subInp.value) ? subInp.value : item.name;
+    const userNote = noteInp ? noteInp.value.trim() : '';
+    const note = (subInp && subInp.value) ? (item.name + (userNote ? ' — '+userNote : '')) : userNote;
+    fnAddLedgerEntry('expense', chosenCat, chosenSub, amt, note, acctSel ? acctSel.value : null, whenISO);
+    const idx = list.findIndex(i=>i.id===id);
+    if(idx > -1){
+      list[idx].cat = (catInp && catInp.value) ? catInp.value : null;
+      list[idx].sub = (list[idx].cat && subInp && subInp.value) ? subInp.value : null;
+      if(!list[idx].repeat || list[idx].repeat === 'none'){
+        list.splice(idx, 1);
+      } else {
+        const paidOcc = (occInp && occInp.value) || list[idx].date;
+        const next = fnSchNextOccurrence(list[idx], addDaysYMD(paidOcc, 1));
+        if(next) list[idx].date = next;
+      }
+      fnSchSave(list);
+    }
+    qkCloseModal();
+    fnRenderAll();
+  }
+
+  /* ---------- Home screen's Upcoming Bills card -- reads the same fn:schedule bill items
+     as the Finance tab's Upcoming Income & Bills list (see fnSchLoad() above), sorted by
+     each bill's next due date, with the same Pay/Edit actions -- there's exactly one bill
+     list feeding both screens, not a separate manual one. ---------- */
   function fnRenderBills(){
     const billList = document.getElementById('hmBillList');
-    if(billList && FN_UPCOMING_BILLS.length){
-      const checkedSet = hmLoadCheckedBills();
-      billList.innerHTML = FN_UPCOMING_BILLS.map(b => {
-        const key = hmBillKey(b);
-        const checked = checkedSet.has(key);
-        return `<div class="bill-item${checked?' done':''}" data-key="${escapeHtml(key)}">
-          <input type="checkbox" class="bill-check"${checked?' checked':''}>
-          <span class="bill-name">${escapeHtml(b.name)}</span><span class="bill-due">${b.date}</span><span class="bill-amt">$${b.amount}</span>
-        </div>`;
-      }).join('');
+    if(!billList) return;
+    const bills = fnSchLoad().filter(i=>i.kind==='bill');
+    if(!bills.length){
+      billList.innerHTML = '<div class="fn-log-empty">No upcoming bills scheduled — add one from the Finances tab.</div>';
+      return;
     }
+    const withOcc = bills
+      .map(b=>({ item:b, occ: fnSchNextOccurrence(b) || b.date }))
+      .sort((a,b)=> a.occ < b.occ ? -1 : a.occ > b.occ ? 1 : 0);
+    billList.innerHTML = withOcc.map(({item, occ})=>{
+      const dateLbl = occ ? new Date(occ+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
+      const catLbl = item.cat ? ` <span style="color:var(--muted);font-weight:400;">(${escapeHtml(item.cat)})</span>` : '';
+      return `<div class="bill-item" data-id="${escapeHtml(item.id)}">
+        <span class="bill-name">${escapeHtml(item.name)}${catLbl}</span>
+        <span class="bill-due">${dateLbl}</span>
+        <span class="bill-amt">${fnFmtMoney(item.amount)}</span>
+        <button type="button" class="today-btn" style="padding:4px 8px;font-size:10.5px;" onclick="fnSchOpenPay('${item.id}')">Pay</button>
+        <button type="button" class="today-btn" style="padding:4px 8px;font-size:10.5px;background:transparent;" onclick="fnSchOpenEdit('${item.id}')">Edit</button>
+      </div>`;
+    }).join('');
   }
 
   function fnRenderAll(){
@@ -5920,10 +7474,13 @@
     fnRenderPeriodStats();
     fnRenderLedgerLogs();
     fnRenderHomeBudget();
+    fnRenderBudget();
+    fnRenderAddlIncome();
     fnSchRenderAll();
   }
   function fnInitFinance(){
-    fnRenderBills();
+    fnRunBudgetReconciliation();
+    fnSchInitCatSelect();
     fnRenderAll();
     ltWireTrendToggle('fnNetWorthTrendToggle', (period)=>{ fnNetWorthPeriod = period; fnRenderNetWorthChart(); });
   }
@@ -6712,6 +8269,131 @@
     tdPromote();
     tdRenderAll();
     if(task.deadline) tdSyncCalendarCreate(task);
+  }
+  /* One-time seed: Modules 3-7 Activity/Test/Textbook, matching the existing "Module 2 Activity
+     / Test / Textbook" School To-Dos (added per request on 8/24/26). Guarded by a flag so it
+     never re-adds these even if the user later checks off or deletes some of them. */
+  function tdSeedModules3to7(){
+    if(localStorage.getItem('zdModules3to7Seeded')) return;
+    localStorage.setItem('zdModules3to7Seeded', '1');
+    const plan = [[3,'2026-09-11'], [4,'2026-09-18'], [5,'2026-09-25'], [6,'2026-10-02'], [7,'2026-10-09']];
+    const list = tdLoad();
+    const newTasks = [];
+    plan.forEach(([mod, dateStr])=>{
+      ['Activity','Test','Textbook'].forEach(kind=>{
+        const deadline = tdBuildDeadline(dateStr, '23:59');
+        const task = {
+          id: tdNewId(), text: `Module ${mod} ${kind}`, desc: '',
+          category: 'school', period: tdInitialPeriod(deadline), deadline,
+          checked:false, pushCount:0, calEventId:null, createdAt: Date.now(), subtasks: []
+        };
+        list.push(task);
+        newTasks.push(task);
+      });
+    });
+    tdSave(list);
+    newTasks.forEach(t=>tdSyncCalendarCreate(t));
+  }
+  /* Prefix every "Module N Activity/Test/Textbook" School To-Do with "ASM " (requested 8/24/26).
+     Idempotent — only touches tasks that don't already have the prefix, so it's safe to run on
+     every boot rather than needing a one-time flag. */
+  function tdPrefixModulesASM(){
+    const list = tdLoad();
+    let changed = false;
+    list.forEach(t=>{
+      if(/^Module\s+\d+\s+(Activity|Test|Textbook)$/i.test(t.text)){
+        t.text = 'ASM ' + t.text;
+        changed = true;
+      }
+    });
+    if(changed) tdSave(list);
+  }
+  /* One-time seed: full WPC 470 assignment list from Canvas (added 8/25/26), each prefixed
+     "WPC-" to match the course-prefix convention. Guarded by a flag so it only runs once even
+     if the user later checks off or deletes some of them. */
+  function tdSeedWPC470(){
+    if(localStorage.getItem('zdWpc470Seeded')) return;
+    localStorage.setItem('zdWpc470Seeded', '1');
+    const plan = [
+      ['WPC-Ch 5 Quiz', '2026-09-14'],
+      ['WPC-Class Survey 3', '2026-09-18'],
+      ['WPC-Ch 3 Quiz', '2026-09-21'],
+      ['WPC-Class Survey 4', '2026-09-25'],
+      ['WPC-AFI Paper #2 (PESTEL)', '2026-09-30'],
+      ['WPC-Class Survey 5', '2026-10-02'],
+      ['WPC-Ch 4 Quiz', '2026-10-05'],
+      ['WPC-Class Survey 6', '2026-10-09'],
+      ['WPC-AFI Paper #3 (Porter)', '2026-10-15'],
+      ['WPC-Class Survey 7', '2026-10-16'],
+      ['WPC-Ch 6 Quiz', '2026-10-19'],
+      ['WPC-Class Survey 8', '2026-10-23'],
+      ['WPC-Ch 7 Quiz', '2026-10-26'],
+      ['WPC-AFI Paper #4 (VRIO)', '2026-10-28'],
+      ['WPC-Class Survey 9', '2026-10-30'],
+      ['WPC-Ch 8 Quiz', '2026-11-02'],
+      ['WPC-Class Survey 10', '2026-11-06'],
+      ['WPC-Ch 9 Quiz', '2026-11-09'],
+      ['WPC-AFI Paper #5 (SWOT)', '2026-11-11'],
+      ['WPC-Class Survey 11', '2026-11-13'],
+      ['WPC-Ch 10 Quiz', '2026-11-16'],
+      ['WPC-Class Survey 12', '2026-11-20'],
+      ['WPC-Ch 11 Quiz', '2026-11-23'],
+      ['WPC-Ch 12 Quiz', '2026-11-30'],
+      ['WPC-AFI Paper optional rewrite', '2026-12-02'],
+      ['WPC 470-Final Exam', '2026-12-04']
+    ];
+    const list = tdLoad();
+    const newTasks = [];
+    plan.forEach(([text, dateStr])=>{
+      const deadline = tdBuildDeadline(dateStr, '23:59');
+      const task = {
+        id: tdNewId(), text, desc: '',
+        category: 'school', period: tdInitialPeriod(deadline), deadline,
+        checked:false, pushCount:0, calEventId:null, createdAt: Date.now(), subtasks: []
+      };
+      list.push(task);
+      newTasks.push(task);
+    });
+    tdSave(list);
+    newTasks.forEach(t=>tdSyncCalendarCreate(t));
+  }
+  /* One-time seed: full FIN 461 assignment list from Canvas (added 8/25/26), each prefixed
+     "FIN 461-" to match the course-prefix convention. Exams keep their real Canvas due time
+     instead of defaulting to 11:59pm. Guarded by a flag so it only runs once even if the user
+     later checks off or deletes some of them. */
+  function tdSeedFIN461(){
+    if(localStorage.getItem('zdFin461Seeded')) return;
+    localStorage.setItem('zdFin461Seeded', '1');
+    const plan = [
+      ['FIN 461-New Heritage Doll Company - Case Analysis (GROUP ASSIGNMENT)', '2026-09-21', '23:59'],
+      ['FIN 461-Group Member Evaluation (GME) #1', '2026-09-28', '23:59'],
+      ['FIN 461-Exam 1', '2026-09-29', '10:15'],
+      ['FIN 461-Midland Energy Resources: Cost of Capital - Case Analysis (GROUP ASSIGNMENT)', '2026-10-05', '23:59'],
+      ['FIN 461-California Pizza Kitchen - Case Analysis (GROUP ASSIGNMENT)', '2026-10-19', '23:59'],
+      ['FIN 461-Group Member Evaluation (GME) #2', '2026-10-26', '23:59'],
+      ['FIN 461-Exam 2', '2026-10-27', '10:15'],
+      ['FIN 461-DuPont Sale of Performance Coatings - Case Analysis (GROUP ASSIGNMENT)', '2026-11-03', '23:59'],
+      ['FIN 461-ISS A/S The Buyout - Case Analysis (GROUP ASSIGNMENT)', '2026-11-11', '23:59'],
+      ['FIN 461-Group Member Evaluation (GME) #3', '2026-11-16', '23:59'],
+      ['FIN 461-Dow\'s Bid for Rohm & Haas - Case Analysis (GROUP ASSIGNMENT)', '2026-11-24', '23:59'],
+      ['FIN 461-Acquisition of Consolidated Railcorp - Case Analysis (GROUP ASSIGNMENT)', '2026-12-03', '23:59'],
+      ['FIN 461-Group Member Evaluation (GME) #4', '2026-12-04', '23:59'],
+      ['FIN 461-Final Exam', '2026-12-10', '09:20']
+    ];
+    const list = tdLoad();
+    const newTasks = [];
+    plan.forEach(([text, dateStr, timeStr])=>{
+      const deadline = tdBuildDeadline(dateStr, timeStr);
+      const task = {
+        id: tdNewId(), text, desc: '',
+        category: 'school', period: tdInitialPeriod(deadline), deadline,
+        checked:false, pushCount:0, calEventId:null, createdAt: Date.now(), subtasks: []
+      };
+      list.push(task);
+      newTasks.push(task);
+    });
+    tdSave(list);
+    newTasks.forEach(t=>tdSyncCalendarCreate(t));
   }
   /* ---------- To-Do quick tab (topbar) — same add path as the per-column forms above, just
      without being scoped to a specific period column: the period is inferred from the date
@@ -8763,7 +10445,23 @@
      device last saved rather than flashing stale/empty data and then jumping. If Supabase
      is unreachable this resolves to false almost immediately and boot proceeds exactly as
      it always did. */
-  (async function boot(){
+    /* ---------- One-time real-data seed (2026-08-27) ----------
+     Backfills the values the user actually entered (captured via Export Data from the
+     Cowork chat preview) into any device/deploy that is missing them, WITHOUT ever
+     overwriting a key that already has a value on this device. Runs once, guarded by
+     zdSeedApplied_v1, so real edits made after this point are never clobbered by it. */
+  const ZD_SEED_DATA = {"lt:water:2026-08-19": "{\"total\":40,\"log\":[{\"amt\":40,\"at\":1787204346456}]}", "zeFinancePending": "[{\"id\":\"1786513607487-pjans\",\"cat\":\"expense\",\"item\":\"Groceries/Food/Bev\",\"amt\":24.86,\"at\":\"2026-08-12T05:46:47.487Z\"}]", "zeBillsChecked": "[\"Dave PO|Aug 12\",\"Cash Ad Loan PO|Aug 12\",\"Monthly Fine|Aug 21\"]", "lt:steps:2026-08-14": "{\"log\":[{\"val\":3562,\"at\":1787204410849}]}", "lt:water:2026-08-13": "{\"total\":52,\"log\":[{\"amt\":40,\"at\":1786660279464},{\"amt\":12,\"at\":1786697117084}]}", "zeDietLowItems": "[\"collagen peptides\",\"granola\",\"beef bone broth\",\"baby carrots\",\"blackberry\",\"sourdough\",\"avocado\",\"chicken breast\",\"banana\",\"turkey-99/1\",\"blueberries\",\"ground beef - 93/7\"]", "lt:steps:2026-08-26": "{\"log\":[{\"val\":2618,\"at\":1787800296376}]}", "fn:budgetReconciledThrough": "\"2026-07\"", "lt:screentime:2026-08-25": "{\"log\":[{\"val\":322,\"at\":1787777030161}]}", "lt:settings": "{\"waterGoal\":128,\"stepGoal\":10000}", "fl:day:2026-08-09": "{\"items\":{},\"custom\":[]}", "zeHygieneChoices": "{\"hy_am_oral_brush\":\"Toothpaste\",\"shared:brush\":\"Toothpaste\"}", "zeTodoDaily": "[{\"id\":\"seed-0\",\"text\":\"Morning workout\",\"checked\":true},{\"id\":\"seed-1\",\"text\":\"Read 20 minutes\",\"checked\":true},{\"id\":\"seed-2\",\"text\":\"Reply to client emails\",\"checked\":false},{\"id\":\"seed-3\",\"text\":\"Meal prep for tomorrow\",\"checked\":false},{\"id\":\"seed-4\",\"text\":\"Review budget\",\"checked\":false}]", "fl:day:2026-08-22": "{\"items\":{\"Pre-Breakfast_0\":1,\"Pre-Breakfast_1\":1},\"custom\":[]}", "fl:day:2026-08-21": "{\"items\":{},\"custom\":[]}", "zeFinanceLocked": "0", "hy:done:2026-08-11": "{\"hy_am_oral_mouthwash\":false,\"hy_am_oral_brush\":false,\"hy_pm_oral_brush\":false,\"hy_am_oral_oilpull\":false,\"hy_am_oral_tonguescrape\":false,\"hy_pm_oral_tonguescrape\":false}", "zeKillListTestDataCleared_v1": "1", "zeGroceryShopping": "0", "journal:dream:2026-08-12": "I was sleepy\n", "fn:ledger": "[{\"id\":\"1787258704367-oxetl\",\"type\":\"expense\",\"cat\":\"Debt Payoff\",\"sub\":\"Rion\",\"amt\":300,\"note\":\"\",\"account\":\"midfirst\",\"at\":\"2026-08-20T20:45:04.367Z\"},{\"id\":\"1787258723609-pyspb\",\"type\":\"expense\",\"cat\":\"Debt Payoff\",\"sub\":\"DUI Fines\",\"amt\":20,\"note\":\"\",\"account\":\"midfirst\",\"at\":\"2026-08-20T20:45:23.609Z\"},{\"id\":\"1787618736135-ab6zl\",\"type\":\"expense\",\"cat\":\"Debt Payoff\",\"sub\":\"Rion\",\"amt\":100,\"note\":\"\",\"account\":\"midfirst\",\"at\":\"2026-08-25T00:45:36.135Z\"},{\"id\":\"1787798247981-6m0q0\",\"type\":\"expense\",\"cat\":\"Bills\",\"sub\":\"Rent Due\",\"amt\":900,\"note\":\"\",\"account\":\"midfirst\",\"at\":\"2026-09-01T19:00:00.000Z\"},{\"id\":\"1787798322013-mthmv\",\"type\":\"expense\",\"cat\":\"Rent\",\"sub\":null,\"amt\":100,\"note\":\"\",\"account\":\"midfirst\",\"at\":\"2026-08-27T02:38:42.013Z\"},{\"id\":\"1787798349373-ydv6p\",\"type\":\"expense\",\"cat\":\"DUI Expenses\",\"sub\":\"House Arrest\",\"amt\":103.04,\"note\":\"\",\"account\":\"midfirst\",\"at\":\"2026-08-27T02:39:09.373Z\"},{\"id\":\"1787798400456-g7wh4\",\"type\":\"expense\",\"cat\":\"Food\",\"sub\":null,\"amt\":34.39,\"note\":\"\",\"account\":\"venmo\",\"at\":\"2026-08-27T02:40:00.456Z\"}]", "fn:balance:applecash": "{\"log\":[{\"val\":25,\"at\":1787257004885},{\"val\":12.91,\"at\":1787618573630}]}", "lt:steps:2026-08-17": "{\"log\":[{\"val\":15346,\"at\":1787204387084}]}", "fn:balance:cash": "{\"log\":[{\"val\":3719,\"at\":1786832129716},{\"val\":3734,\"at\":1787256992828},{\"val\":734,\"at\":1787618368306},{\"val\":3000,\"at\":1787618611552},{\"val\":3019,\"at\":1787618627342},{\"val\":719,\"at\":1787797649075}]}", "fl:day:2026-08-25": "{\"items\":{\"Pre-Breakfast_1\":1,\"Pre-Breakfast_2\":1,\"Pre-Breakfast_3\":1,\"Pre-Breakfast_5\":1,\"Pre-Breakfast_6\":1,\"Breakfast_10\":1,\"Dinner_0\":1,\"Dinner_3\":1,\"Dinner_4\":1,\"Dinner_5\":1,\"Dessert/Pre-Bed_4\":1,\"Dessert/Pre-Bed_5\":1,\"Dessert/Pre-Bed_6\":1,\"Post-Workout_+_Lunch_7\":1,\"Post-Workout_+_Lunch_2\":1},\"custom\":[]}", "zdWpc470Seeded": "1", "lt:steps:2026-08-25": "{\"log\":[{\"val\":3057,\"at\":1787714873916}]}", "zeSleepClockState": "awake", "lt:steps:2026-08-21": "{\"log\":[{\"val\":4537,\"at\":1787714905273}]}", "zeDietGroceryCostSetupDone": "1", "fn:balance:midfirst": "{\"log\":[{\"val\":1133.52,\"at\":1786832066205},{\"val\":331.29,\"at\":1787257029983},{\"val\":631.29,\"at\":1787258693214},{\"val\":331.29,\"at\":1787258704367},{\"val\":311.29,\"at\":1787258723609},{\"val\":3311.29,\"at\":1787618368306},{\"val\":2133.49,\"at\":1787618401233},{\"val\":2033.49,\"at\":1787618736135},{\"val\":2535.01,\"at\":1787784137548},{\"val\":4835.01,\"at\":1787797649075},{\"val\":3935.01,\"at\":1787798247981},{\"val\":3835.01,\"at\":1787798322013},{\"val\":3731.97,\"at\":1787798349373}]}", "lt:screentime:2026-08-23": "{\"log\":[{\"val\":227,\"at\":1787777044777}]}", "lt:steps:2026-08-15": "{\"log\":[{\"val\":11546,\"at\":1787204403846}]}", "fn:schedule": "[{\"id\":\"sch-1787258665630-gyb9\",\"kind\":\"bill\",\"name\":\"Rent Due\",\"date\":\"2026-10-01\",\"amount\":900,\"repeat\":\"monthly\"},{\"id\":\"sch-1787800349888-2yfs\",\"kind\":\"bill\",\"name\":\"DUI Course\",\"date\":\"2026-09-01\",\"amount\":300,\"repeat\":\"none\"},{\"id\":\"sch-1787801776314-79ro\",\"kind\":\"bill\",\"name\":\"IID Install\",\"date\":\"2026-09-02\",\"amount\":150,\"repeat\":\"none\"}]", "zdFin461Seeded": "1", "journal:dream:2026-08-13": "", "zeDietGroceryLinks": "{\"caffeine pill\":\"https://www.amazon.com/gp/product/B01DFQSVK6/ref=ewc_pr_img_4?smid=A2YD2H3KGK1F4L&th=1\",\"collagen peptides\":\"https://www.amazon.com/gp/product/B06XKM7P97/ref=ewc_pr_img_3?smid=A2YD2H3KGK1F4L&th=1\",\"creatine\":\"https://www.amazon.com/NUTRITION-Micronized-Creatine-Monohydrate-Unflavored/dp/B002DYIZEY/ref=sr_1_5_pp\",\"electrolytes\":\"https://www.amazon.com/gp/product/B0DB9CCWTQ/ref=ewc_pr_img_8?smid=A12GF6FYEH82GA&psc=1\",\"fish oil\":\"https://www.amazon.com/gp/product/B07DX89ZHN/ref=ewc_pr_img_6?smid=AQAIDN8YDF665&psc=1\",\"magnesium glycinate\":\"https://www.amazon.com/gp/product/B00151G8L8/ref=ewc_pr_img_7?smid=A1S58A9DJFD6J1&psc=1\",\"pre workout\":\"https://www.amazon.com/Gorilla-Mode-Pre-Workout-Dimethylamine/dp/B08ML7C3HL/ref=sr_1_1_sspa\",\"protein powder\":\"https://www.amazon.com/Nutrition-Standard-Protein-Vanilla-Ice-Cream/dp/B0H1ZMM346/ref=sr_1_7\",\"vit d3\":\"https://www.amazon.com/gp/product/B00JGCBGZQ/ref=ewc_pr_img_5?smid=AQAIDN8YDF665&psc=1\"}", "fn:debts": "[{\"id\":\"todd\",\"name\":\"Lawyer (TODD)\",\"amount\":4500,\"paid\":0},{\"id\":\"asu\",\"name\":\"ASU\",\"amount\":4000,\"paid\":0},{\"id\":\"duifines\",\"name\":\"DUI Fines\",\"amount\":3831,\"paid\":20},{\"id\":\"rion\",\"name\":\"Rion\",\"amount\":1300,\"paid\":400},{\"id\":\"cashapp\",\"name\":\"Cashapp\",\"amount\":664.73,\"paid\":5},{\"id\":\"anissa\",\"name\":\"Tow Charge (Anissa)\",\"amount\":145.7,\"paid\":0}]", "lt:sleep:2026-08-14": "{\"log\":[]}", "zeFinancePwHash": "1a5vq0y", "fl:day:2026-08-10": "{\"items\":{},\"custom\":[]}", "fl:day:2026-08-11": "{\"items\":{\"Dessert/Pre-Bed_3\":0,\"Post-Workout_+_Lunch_6\":0,\"Pre-Breakfast_0\":0,\"Breakfast_0\":0,\"Breakfast_1\":0,\"Pre-Breakfast_1\":0,\"Pre-Breakfast_2\":0,\"Pre-Breakfast_3\":0,\"Pre-Breakfast_4\":0,\"Dinner_0\":0,\"Dessert/Pre-Bed_6\":0,\"Pre-Breakfast_5\":0,\"Pre-Breakfast_6\":0,\"Breakfast_2\":0,\"Breakfast_3\":0,\"Breakfast_4\":0,\"Breakfast_5\":0,\"Breakfast_6\":0,\"Breakfast_7\":0,\"Breakfast_8\":0,\"Breakfast_9\":0,\"Breakfast_10\":0,\"Pre-Workout_0\":0,\"Pre-Workout_1\":0,\"Pre-Workout_2\":0,\"Pre-Workout_3\":0,\"Pre-Workout_4\":0,\"Post-Workout_+_Lunch_0\":0,\"Post-Workout_+_Lunch_1\":0,\"Post-Workout_+_Lunch_2\":0,\"Post-Workout_+_Lunch_3\":0,\"Post-Workout_+_Lunch_4\":0,\"Post-Workout_+_Lunch_5\":0,\"Post-Workout_+_Lunch_7\":0,\"Dinner_1\":0,\"Dinner_2\":0,\"Dinner_3\":0,\"Dinner_4\":0,\"Dinner_5\":0,\"Dessert/Pre-Bed_0\":0,\"Dessert/Pre-Bed_1\":0,\"Dessert/Pre-Bed_2\":0,\"Dessert/Pre-Bed_4\":0,\"Dessert/Pre-Bed_5\":0},\"custom\":[]}", "fl:day:2026-08-17": "{\"items\":{},\"custom\":[]}", "fl:day:2026-08-18": "{\"items\":{},\"custom\":[]}", "fl:day:2026-08-26": "{\"items\":{\"Pre-Breakfast_0\":1,\"Pre-Breakfast_1\":1,\"Pre-Breakfast_2\":1,\"Pre-Breakfast_3\":1,\"Pre-Breakfast_5\":1,\"Pre-Breakfast_6\":1},\"custom\":[]}", "zeTodoLastRollover": "2026-08-26", "lt:water:2026-08-15": "{\"total\":20,\"log\":[{\"amt\":20,\"at\":1786826182271}]}", "fit:splitAnchor": "{\"date\":\"2026-08-26\",\"index\":0}", "fl:day:2026-08-15": "{\"items\":{\"Pre-Breakfast_1\":1,\"Pre-Breakfast_5\":1,\"Pre-Breakfast_6\":1,\"Breakfast_2\":1,\"Breakfast_0\":1,\"Breakfast_1\":1,\"Breakfast_3\":1,\"Breakfast_4\":1,\"Dinner_0\":1},\"custom\":[]}", "fl:day:2026-08-14": "{\"items\":{\"Pre-Breakfast_0\":0,\"Pre-Breakfast_1\":0,\"Pre-Breakfast_2\":0,\"Pre-Breakfast_3\":0,\"Pre-Breakfast_4\":0,\"Pre-Breakfast_5\":0,\"Pre-Breakfast_6\":0,\"Breakfast_0\":0,\"Breakfast_1\":0,\"Breakfast_2\":0,\"Breakfast_3\":0,\"Breakfast_4\":0,\"Breakfast_5\":0,\"Breakfast_6\":0,\"Breakfast_7\":0,\"Breakfast_8\":0,\"Breakfast_9\":0,\"Breakfast_10\":0,\"Pre-Workout_0\":0,\"Pre-Workout_1\":0,\"Pre-Workout_2\":0,\"Pre-Workout_3\":0,\"Pre-Workout_4\":0,\"Post-Workout_+_Lunch_0\":0,\"Post-Workout_+_Lunch_1\":0,\"Post-Workout_+_Lunch_2\":0,\"Post-Workout_+_Lunch_3\":0,\"Post-Workout_+_Lunch_4\":0,\"Post-Workout_+_Lunch_5\":0,\"Post-Workout_+_Lunch_6\":0,\"Post-Workout_+_Lunch_7\":0,\"Dinner_0\":0,\"Dinner_1\":0,\"Dinner_2\":0,\"Dinner_3\":0,\"Dinner_4\":0,\"Dinner_5\":0},\"custom\":[]}", "fl:day:2026-08-08": "{\"items\":{},\"custom\":[]}", "lt:water:2026-08-25": "{\"total\":80,\"log\":[{\"amt\":40,\"at\":1787714856420},{\"amt\":20,\"at\":1787714857541},{\"amt\":20,\"at\":1787714859308}]}", "lt:water:2026-08-11": "{\"total\":0,\"log\":[]}", "journal:rating:dream:2026-08-15": "10", "zeKillListStepsCleared_v1": "1", "lt:screentime:2026-08-24": "{\"log\":[{\"val\":322,\"at\":1787776963620},{\"val\":325,\"at\":1787777014553}]}", "zeTodoTasks": "[{\"id\": \"tmsrso9pimh7bw\", \"text\": \"Pay Tuition\", \"desc\": \"\", \"category\": \"school\", \"period\": \"daily\", \"deadline\": \"2026-08-26T23:59\", \"checked\": false, \"pushCount\": 6, \"calEventId\": \"797e8rdh2jms6q67p8m1n79drc\", \"createdAt\": 1786642263846, \"subtasks\": [], \"origDeadline\": \"2026-08-19T23:59\"}, {\"id\": \"tmsrsor708sflv\", \"text\": \"Pay Books\", \"desc\": \"\", \"category\": \"school\", \"period\": \"daily\", \"deadline\": \"2026-08-26T23:59\", \"checked\": false, \"pushCount\": 6, \"calEventId\": \"vsk6ohiklab7r36dhahjk5tes0\", \"createdAt\": 1786642286508, \"subtasks\": [], \"origDeadline\": \"2026-08-19T23:59\"}, {\"id\": \"tmt13i9th3bwr5\", \"text\": \"IID Installation\", \"desc\": \"\", \"category\": \"life\", \"period\": \"weekly\", \"deadline\": \"2026-09-01T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"10euno51q8l8q8m4n5gjd6l80g\", \"createdAt\": 1787204655413, \"subtasks\": []}, {\"id\": \"tmt13lrt5cs2bl\", \"text\": \"ASM Module 1 Activity\", \"desc\": \"\", \"category\": \"school\", \"period\": \"weekly\", \"deadline\": \"2026-08-28T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"7auagq6rnrg6frrp49nmmg5h8g\", \"createdAt\": 1787204818697, \"subtasks\": []}, {\"id\": \"tmt13rkld36irq\", \"text\": \"ASM Module 1 Test\", \"desc\": \"\", \"category\": \"school\", \"period\": \"weekly\", \"deadline\": \"2026-08-28T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"s96dq4vmd196ha890s518mosdg\", \"createdAt\": 1787205089281, \"subtasks\": []}, {\"id\": \"tmt13ry6ipqn3p\", \"text\": \"Textbook Module 1\", \"desc\": \"\", \"category\": \"school\", \"period\": \"weekly\", \"deadline\": \"2026-08-28T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"frnd8k4ms9the92iolhmj5ausg\", \"createdAt\": 1787205106890, \"subtasks\": []}, {\"id\": \"tmt1ziwvag381h\", \"text\": \"Order New License\", \"desc\": \"\", \"category\": \"life\", \"period\": \"monthly\", \"deadline\": \"2026-10-01T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"290q2a9rq7q7l0vba8th99bkrk\", \"createdAt\": 1787258432998, \"subtasks\": []}, {\"id\": \"tmt1zkcbvn79qg\", \"text\": \"Graduation Commit\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-01T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"j00m3bunn1fmvtgh743o2bn5fc\", \"createdAt\": 1787258499691, \"subtasks\": []}, {\"id\": \"tmt7wimwd34lmt\", \"text\": \"ASM Module 2 Activity\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-04T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"9a4v0aoek4h1voa9d2ri7s1ao8\", \"createdAt\": 1787616178285, \"subtasks\": []}, {\"id\": \"tmt7wiv4c6g9fx\", \"text\": \"ASM Module 2 Test\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-04T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"ntqj3qss0eajd917cdn661lj0k\", \"createdAt\": 1787616188940, \"subtasks\": []}, {\"id\": \"tmt7wj680h8o0q\", \"text\": \"ASM Module 2 Textbook\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-04T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"tsn044t91rjfd4snameevkq3tc\", \"createdAt\": 1787616203328, \"subtasks\": []}, {\"id\": \"tmt7wx2i3g7agm\", \"text\": \"ASM Module 3 Activity\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-11T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"7tok4s1d6i0quonittmbubdnl0\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i38n057\", \"text\": \"ASM Module 3 Test\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-11T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"nkut0b9epce8l2lvom9jdhhfp8\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3caw3o\", \"text\": \"ASM Module 3 Textbook\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-11T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"p2b054knv1e7vu53ampdnsjgfk\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3kz2pe\", \"text\": \"ASM Module 4 Activity\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-18T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"l189fatrpq0li2o91k2tcbb9dg\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i36lmo6\", \"text\": \"ASM Module 4 Test\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-18T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"e46ran6un5cja5pr1v1eiv50uc\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3lsqpv\", \"text\": \"ASM Module 4 Textbook\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-18T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"vts3j7t9l98dtnni1652j3o0d8\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i34dw64\", \"text\": \"ASM Module 5 Activity\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-25T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"4gim95r1niq3nsjt5nb5i38900\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3zx4mb\", \"text\": \"ASM Module 5 Test\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-25T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"r118q0ep5duiiedv2pah3dscj0\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i39mofg\", \"text\": \"ASM Module 5 Textbook\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-25T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"nde0mc6mhah9ja7872nhotea1o\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3bg1lw\", \"text\": \"ASM Module 6 Activity\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-02T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"vfs3ts6tm5r9m7gi9pb6hvmv18\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3aaoes\", \"text\": \"ASM Module 6 Test\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-02T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"ol8e787k6lur0v18rlo0rna138\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3jn591\", \"text\": \"ASM Module 6 Textbook\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-02T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"g723m9u6o772jfldqr73obsa4o\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3002cc\", \"text\": \"ASM Module 7 Activity\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-09T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"uindkgg09ai94p71g8mrto615g\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i31ry5r\", \"text\": \"ASM Module 7 Test\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-09T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"ejs04oskk9dmrglvitpnseo28c\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt7wx2i3u5f6g\", \"text\": \"ASM Module 7 Textbook\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-09T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"4jei7phanf0naiqa73hc1lft1k\", \"createdAt\": 1787616851691, \"subtasks\": []}, {\"id\": \"tmt9bueg52ql0f\", \"text\": \"WPC About Me\", \"desc\": \"\", \"category\": \"school\", \"period\": \"weekly\", \"deadline\": \"2026-08-28T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"5uq8inot2ohv50lvqq0l3tooj8\", \"createdAt\": 1787702387621, \"subtasks\": []}, {\"id\": \"tmt9bv0kjkf86y\", \"text\": \"WPC Ch 1 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"weekly\", \"deadline\": \"2026-08-31T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"600o5ds6ronl5arl3oh1f7m32g\", \"createdAt\": 1787702416291, \"subtasks\": []}, {\"id\": \"tmt9bvjzuxsye6\", \"text\": \"WPC Class Survey 1\", \"desc\": \"\", \"category\": \"school\", \"period\": \"weekly\", \"deadline\": \"2026-09-04T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"a11l8jhonkc116j53ik197m65c\", \"createdAt\": 1787702441466, \"subtasks\": []}, {\"id\": \"tmt9bwtu7uaxn5\", \"text\": \"WPC Chap 2 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-07T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"fl76v5cueoolj4vn0p0fpju0bo\", \"createdAt\": 1787702500879, \"subtasks\": []}, {\"id\": \"tmt9bxm5l7voc5\", \"text\": \"FIN 461 Clarkson Lumber (Group)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-07T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"jg5frb6m2ldvv9cac7rh5s6a7k\", \"createdAt\": 1787702537577, \"subtasks\": []}, {\"id\": \"tmt9by5a1ya3ra\", \"text\": \"WPC Paper 1\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-09T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"na018884tf1nvn2q5kebsgksik\", \"createdAt\": 1787702562361, \"subtasks\": []}, {\"id\": \"tmt9bynmewawq1\", \"text\": \"WPC Class Survey 2\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-11T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"vq0914pa5etp5l3kr679hvt9g4\", \"createdAt\": 1787702586134, \"subtasks\": []}, {\"id\": \"tmt9bzbv146wcx\", \"text\": \"Get new key fob\", \"desc\": \"\", \"category\": \"life\", \"period\": \"weekly\", \"deadline\": \"2026-09-01T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"tjvetc0n25stkkcgsaqg3su8eg\", \"createdAt\": 1787702617549, \"subtasks\": []}, {\"id\": \"tmt9bztu8u5asq\", \"text\": \"Call to Setup Courses\", \"desc\": \"\", \"category\": \"life\", \"period\": \"weekly\", \"deadline\": \"2026-08-31T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"ifo1smc8rsfcthin5660nbguo0\", \"createdAt\": 1787702640848, \"subtasks\": []}, {\"id\": \"tmt9c3h75yd2kl\", \"text\": \"Deadline for Defensive Driving\", \"desc\": \"\", \"category\": \"life\", \"period\": \"monthly\", \"deadline\": \"2026-09-28T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"j6ul52b9og4fb8vr2b64pqaot4\", \"createdAt\": 1787702811089, \"subtasks\": []}, {\"id\": \"tmt9cjenubgxo5\", \"text\": \"WPC-Ch 5 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-14T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"i590dq9u5hkkn7jggf7kjeracs\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenujwh5r\", \"text\": \"WPC-Class Survey 3\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-18T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"6s6eklug0ufloomfruk52basq4\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenueqa2r\", \"text\": \"WPC-Ch 3 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-21T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"dst5n0gr2s33bv9ftieat8icmk\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuj1fpc\", \"text\": \"WPC-Class Survey 4\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-25T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"p025286vfutmgf5doigmfpmipc\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenux2hq5\", \"text\": \"WPC-AFI Paper #2 (PESTEL)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-30T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"f64ih03qv2bloaklsi3nn69fo8\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenujufgg\", \"text\": \"WPC-Class Survey 5\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-02T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"ofvfbmqmg0k94gik9ki0e42emg\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuzocnn\", \"text\": \"WPC-Ch 4 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-05T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"vo90hpugo8dphtoq8honkqchrs\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuf6sk9\", \"text\": \"WPC-Class Survey 6\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-09T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"it1i2eh53vivddgfn7iao8bh18\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuxrh8s\", \"text\": \"WPC-AFI Paper #3 (Porter)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-15T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": null, \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuyxq24\", \"text\": \"WPC-Class Survey 7\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-16T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"i6ts2g58drkptp05fiqk5qs568\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuibzqm\", \"text\": \"WPC-Ch 6 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-19T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"o3htcjmkd1m9mr1hro3a6stg9o\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuc8u0f\", \"text\": \"WPC-Class Survey 8\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-23T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"fq98a7h72cprsd363dp7d101e8\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenua1rid\", \"text\": \"WPC-Ch 7 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-26T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"vjhhba21c77qk30mddankagb4o\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuyxgs5\", \"text\": \"WPC-AFI Paper #4 (VRIO)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-28T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"2gm6tvbk4fcpg5gjcig7na0cvs\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuiqekm\", \"text\": \"WPC-Class Survey 9\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-30T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"t6hvi6abhsb60hs1clutm73oh0\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenukr1hr\", \"text\": \"WPC-Ch 8 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-02T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": null, \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenu0lvhd\", \"text\": \"WPC-Class Survey 10\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-06T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": null, \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenurdh9g\", \"text\": \"WPC-Ch 9 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-09T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"9oq0ipg2o7dddd8d4lcq37q758\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenu75bsg\", \"text\": \"WPC-AFI Paper #5 (SWOT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-11T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"rtjp4s8f1nkak885hur17f2kq0\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuk2pvs\", \"text\": \"WPC-Class Survey 11\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-13T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"pvtuq9m07r09pn614ldn7i40dg\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuzcv3t\", \"text\": \"WPC-Ch 10 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-16T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"v8l2ss51pl38shp5hl4p0cvgi8\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenugkpk8\", \"text\": \"WPC-Class Survey 12\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-20T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"kderq1vso74qi687sofc6b7q9c\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuv6vt2\", \"text\": \"WPC-Ch 11 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-23T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": null, \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuehsgx\", \"text\": \"WPC-Ch 12 Quiz\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-30T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"7tlqb0lepunc48f27e6eu29bfk\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenu1eope\", \"text\": \"WPC-AFI Paper optional rewrite\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-12-02T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"1ceoolbna4a487flo3454i4vvs\", \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cjenuql0bo\", \"text\": \"WPC 470-Final Exam\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-12-04T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": null, \"createdAt\": 1787703554298, \"subtasks\": []}, {\"id\": \"tmt9cm4je0fwah\", \"text\": \"FIN 421 Problem Set\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-29T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"k2r1sibfavmujbucb8rem7q7r4\", \"createdAt\": 1787703681146, \"subtasks\": []}, {\"id\": \"tmt9cpb2uz3xnp\", \"text\": \"FIN 461-New Heritage Doll Company - Case Analysis (GROUP ASSIGNMENT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-21T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"69pno3c261m4h4apvc2gqlj10k\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2uk8u2p\", \"text\": \"FIN 461-Group Member Evaluation (GME) #1\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-28T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"m7msu5h8n75okol9lbcqap3ga0\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2uquax1\", \"text\": \"FIN 461-Exam 1\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-09-29T10:15\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"tml2k0if4h2ub1vmrr95n5gh54\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2uenoz0\", \"text\": \"FIN 461-Midland Energy Resources: Cost of Capital - Case Analysis (GROUP ASSIGNMENT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-05T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"hrkaa53j76ruh8utn7pl0ecr4k\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2ujh2mg\", \"text\": \"FIN 461-California Pizza Kitchen - Case Analysis (GROUP ASSIGNMENT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-19T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"qftehi99j2j6iqfrhhak4dn6to\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2ug5s45\", \"text\": \"FIN 461-Group Member Evaluation (GME) #2\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-26T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"79h63q322hdjr79hlivi0h4pco\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2uk1cbh\", \"text\": \"FIN 461-Exam 2\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-10-27T10:15\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"vcuhebplr06umbkjd2njldo6ts\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2uzelia\", \"text\": \"FIN 461-DuPont Sale of Performance Coatings - Case Analysis (GROUP ASSIGNMENT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-03T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"4jgneuo03elr83q40mme0c1khs\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2ugig23\", \"text\": \"FIN 461-ISS A/S The Buyout - Case Analysis (GROUP ASSIGNMENT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-11T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"mnmmsi1nphbok045gs30k725sg\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2uxkcie\", \"text\": \"FIN 461-Group Member Evaluation (GME) #3\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-16T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"hj72ln4qhsjqs8mngfcteqj304\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2u7h420\", \"text\": \"FIN 461-Dow's Bid for Rohm & Haas - Case Analysis (GROUP ASSIGNMENT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-11-24T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"liefdk021e34kffsur1etuk1ts\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2uwozdl\", \"text\": \"FIN 461-Acquisition of Consolidated Railcorp - Case Analysis (GROUP ASSIGNMENT)\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-12-03T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"0k7g4ntjeo94iur2mcq6ifkmq8\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2utxga6\", \"text\": \"FIN 461-Group Member Evaluation (GME) #4\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-12-04T23:59\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"f6a54g5cdaqhbcja3sc9nbrj94\", \"createdAt\": 1787703829590, \"subtasks\": []}, {\"id\": \"tmt9cpb2ucfh7d\", \"text\": \"FIN 461-Final Exam\", \"desc\": \"\", \"category\": \"school\", \"period\": \"monthly\", \"deadline\": \"2026-12-10T09:20\", \"checked\": false, \"pushCount\": 0, \"calEventId\": \"290sc5viq50lkh3lu18532qrk4\", \"createdAt\": 1787703829590, \"subtasks\": []}]", "lt:steps:2026-08-23": "{\"log\":[{\"val\":7245,\"at\":1787714888948}]}", "zeKillList": "[{\"id\":\"kmss6fuauk7mvo\",\"name\":\"Squat\",\"category\":\"Fitness\",\"currentValue\":350,\"unit\":\"lb\",\"description\":\"\",\"tiers\":[{\"id\":\"kmss6d5vd50fwn\",\"label\":\"Bronze\",\"value\":405,\"date\":\"2026-12-31\"},{\"id\":\"kmss6ddh5annlm\",\"label\":\"Silver\",\"value\":455,\"date\":\"2027-06-01\"},{\"id\":\"kmss6deiucynsl\",\"label\":\"Gold\",\"value\":495,\"date\":\"2027-12-31\"},{\"id\":\"kmss6df1l0mfcd\",\"label\":\"Platinum\",\"value\":545,\"date\":\"2028-12-31\"},{\"id\":\"kmss6dfum50yut\",\"label\":\"Diamond\",\"value\":595,\"date\":\"2029-12-31\"}],\"completedTierIds\":[],\"createdAt\":1786665385254},{\"id\":\"kmss6hr6aokpw0\",\"name\":\"Deadlift\",\"category\":\"Fitness\",\"currentValue\":405,\"unit\":\"lb\",\"description\":\"\",\"tiers\":[{\"id\":\"kmss6fw8hi1qa4\",\"label\":\"Bronze\",\"value\":455,\"date\":\"2026-12-31\"},{\"id\":\"kmss6g7jjz6l8e\",\"label\":\"Silver\",\"value\":495,\"date\":\"2027-06-01\"},{\"id\":\"kmss6g7zckkql5\",\"label\":\"Gold\",\"value\":545,\"date\":\"2027-12-31\"},{\"id\":\"kmss6g8iv34j0l\",\"label\":\"Platinum\",\"value\":595,\"date\":\"2028-12-31\"},{\"id\":\"kmss6g95kr50xw\",\"label\":\"Diamond\",\"value\":650,\"date\":\"2029-12-31\"}],\"completedTierIds\":[],\"createdAt\":1786665474514},{\"id\":\"kmss8ix7y006bb\",\"name\":\"Bench Press\",\"category\":\"Fitness\",\"currentValue\":275,\"unit\":\"lbs\",\"description\":\"\",\"tiers\":[{\"id\":\"kmss8hdqk0htyn\",\"label\":\"Bronze\",\"value\":315,\"date\":\"2027-01-06\"},{\"id\":\"kmss8hrqpj5os7\",\"label\":\"Silver\",\"value\":365,\"date\":\"2026-12-22\"},{\"id\":\"kmss8hsaxw20ad\",\"label\":\"Gold\",\"value\":405,\"date\":null},{\"id\":\"kmss8hswyh10bv\",\"label\":\"Platinum\",\"value\":455,\"date\":null},{\"id\":\"kmss8htiz67zpa\",\"label\":\"Diamond\",\"value\":495,\"date\":null}],\"completedTierIds\":[],\"createdAt\":1786668888238}]", "fl:day:2026-08-12": "{\"items\":{\"Pre-Breakfast_0\":0,\"Pre-Breakfast_2\":0,\"Pre-Breakfast_3\":0,\"Post-Workout_+_Lunch_2\":0},\"custom\":[]}", "zeChoresList": "[{\"id\":\"seed-0\",\"text\":\"Laundry\",\"checked\":true},{\"id\":\"seed-1\",\"text\":\"Dishes\",\"checked\":false},{\"id\":\"seed-2\",\"text\":\"Take out trash\",\"checked\":false}]", "lt:sleep:2026-08-25": "{\"log\":[{\"startTime\":\"01:30\",\"endTime\":\"13:30\",\"hours\":12,\"at\":1787776728713}]}", "lt:steps:2026-08-16": "{\"log\":[{\"val\":10723,\"at\":1787204395156}]}", "fl:day:2026-08-16": "{\"items\":{},\"custom\":[]}", "zeHygieneLowItems": "[\"shared:brush\",\"hy_am_oral_oilpull\"]", "zeTodoMonthly": "[]", "zeTodoWeekly": "[]", "lt:steps:2026-08-13": "{\"log\":[{\"val\":2917,\"at\":1786660300221},{\"val\":4878,\"at\":1786681091256},{\"val\":4972,\"at\":1786697113171}]}", "lt:sleep:2026-08-13": "{\"log\":[]}", "ch:done:2026-08-11": "{\"ch_room\":false}", "zeGroceryNeed": "[{\"id\":\"g-diet-collagen peptides\",\"text\":\"Collagen Peptides\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"collagen peptides\"},{\"id\":\"g-diet-granola\",\"text\":\"Granola\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"granola\"},{\"id\":\"g-hygiene-hy_am_oral_oilpull\",\"text\":\"Coconut Oil\",\"category\":\"other\",\"checked\":false,\"source\":\"hygiene\",\"sourceId\":\"hy_am_oral_oilpull\"},{\"id\":\"g-1786652418901-gfet\",\"text\":\"Dry Preps\",\"category\":\"other\",\"checked\":false,\"source\":\"manual\"},{\"id\":\"g-1786677454966-e4r7\",\"text\":\"Black Pepper\",\"category\":\"food\",\"checked\":false,\"source\":\"manual\"},{\"id\":\"g-1786694965479-ep98\",\"text\":\"8oz/16oz bottles\",\"category\":\"other\",\"checked\":false,\"source\":\"manual\"},{\"id\":\"g-diet-beef bone broth\",\"text\":\"Beef Bone Broth\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"beef bone broth\"},{\"id\":\"g-diet-baby carrots\",\"text\":\"Baby Carrots\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"baby carrots\"},{\"id\":\"g-diet-blackberry\",\"text\":\"Blackberry\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"blackberry\"},{\"id\":\"g-diet-sourdough\",\"text\":\"Sourdough\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"sourdough\"},{\"id\":\"g-diet-avocado\",\"text\":\"Avocado\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"avocado\"},{\"id\":\"g-diet-chicken breast\",\"text\":\"Chicken Breast\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"chicken breast\"},{\"id\":\"g-diet-banana\",\"text\":\"Banana\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"banana\"},{\"id\":\"g-diet-turkey-99/1\",\"text\":\"Turkey-99/1\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"turkey-99/1\"},{\"id\":\"g-diet-blueberries\",\"text\":\"Blueberries\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"blueberries\"},{\"id\":\"g-diet-ground beef - 93/7\",\"text\":\"Ground Beef - 93/7\",\"category\":\"food\",\"checked\":false,\"source\":\"diet\",\"sourceId\":\"ground beef - 93/7\"}]", "zeKillListBadges": "[]", "zeTodoClearedDailyWeekly_v1": "1", "zeDietGroceryCosts": "{\"avocado\":3.36,\"baby carrots\":2.32,\"banana\":2.38,\"beef bone broth\":2.27,\"beet/ginger/turmeric blend\":9.49,\"blackberry\":5.84,\"blueberries\":5.84,\"carrot/ginger/turmeric blend\":8.99,\"chicken breast\":10.64,\"greek yogurt\":5.97,\"ground beef - 93/7\":23.48,\"eggs\":8.12,\"kiwi\":4.62,\"rice\":10.1,\"sourdough\":7.99,\"sweet potato spread\":6.54,\"tart cherry\":5.79,\"turkey-99/1\":16.32,\"caffeine pill\":17.95,\"collagen peptides\":24.95,\"creatine\":46.99,\"electrolytes\":29.99,\"fish oil\":27.95,\"magnesium glycinate\":13.99,\"pre workout\":59.99,\"protein powder\":119.99,\"vit d3\":18.95,\"shared:bodywash\":10.99,\"hy_pm_ss_cleanser\":16.79,\"shared:moisturizer\":17.49}", "zeGroceryList": "[]", "fl:day:2026-08-13": "{\"items\":{\"Breakfast_0\":1,\"Breakfast_4\":1,\"Breakfast_1\":1,\"Breakfast_3\":1,\"Breakfast_2\":1,\"Dessert/Pre-Bed_2\":0,\"Pre-Workout_0\":0,\"Pre-Workout_1\":0,\"Pre-Workout_2\":0,\"Pre-Workout_3\":0,\"Pre-Workout_4\":0,\"Post-Workout_+_Lunch_0\":0,\"Post-Workout_+_Lunch_1\":0,\"Post-Workout_+_Lunch_2\":0,\"Post-Workout_+_Lunch_3\":0,\"Post-Workout_+_Lunch_4\":0,\"Post-Workout_+_Lunch_5\":0,\"Post-Workout_+_Lunch_6\":0,\"Post-Workout_+_Lunch_7\":0},\"custom\":[]}", "fl:day:2026-08-07": "{\"items\":{},\"custom\":[]}", "lt:steps:2026-08-18": "{\"log\":[{\"val\":8090,\"at\":1787204371441}]}", "lt:steps:2026-08-19": "{\"log\":[{\"val\":5877,\"at\":1787204361627},{\"val\":6177,\"at\":1787714921968}]}", "fl:day:2026-08-05": "{\"items\":{},\"custom\":[]}", "journal:dream:2026-08-15": "i was banging a milf", "lt:steps:2026-08-24": "{\"log\":[{\"val\":3310,\"at\":1787714882366}]}", "zdModules3to7Seeded": "1", "fn:balance:venmo": "{\"log\":[{\"val\":0.1,\"at\":1786832098959},{\"val\":369.31,\"at\":1787618587091},{\"val\":469.31,\"at\":1787618637441},{\"val\":56.72,\"at\":1787784100514},{\"val\":22.33,\"at\":1787798400456}]}", "fl:day:2026-08-20": "{\"items\":{\"Pre-Breakfast_0\":1,\"Pre-Breakfast_1\":1,\"Pre-Breakfast_2\":1,\"Pre-Breakfast_3\":1,\"Pre-Breakfast_5\":1,\"Pre-Breakfast_6\":1},\"custom\":[]}", "zeHygieneList": "[{\"id\":\"seed-0\",\"text\":\"Shower\",\"checked\":false},{\"id\":\"seed-1\",\"text\":\"Brush Teeth (AM)\",\"checked\":false},{\"id\":\"seed-2\",\"text\":\"Brush Teeth (PM)\",\"checked\":false},{\"id\":\"seed-3\",\"text\":\"Deodorant\",\"checked\":false},{\"id\":\"seed-4\",\"text\":\"Skincare\",\"checked\":false}]", "lt:steps:2026-08-22": "{\"log\":[{\"val\":9867,\"at\":1787714897816}]}", "zeDocs_general": "[]", "fl:day:2026-08-19": "{\"items\":{\"Pre-Breakfast_0\":1,\"Breakfast_0\":1,\"Breakfast_1\":1,\"Breakfast_5\":1,\"Breakfast_3\":1,\"Breakfast_4\":1,\"Breakfast_6\":1,\"Breakfast_7\":1,\"Breakfast_8\":1,\"Breakfast_9\":1,\"Pre-Breakfast_2\":1,\"Pre-Breakfast_3\":1,\"Breakfast_10\":1,\"Dessert/Pre-Bed_6\":1,\"Dessert/Pre-Bed_5\":1},\"custom\":[]}", "lt:steps:2026-08-20": "{\"log\":[{\"val\":4482,\"at\":1787714912031}]}", "lt:water:2026-08-10": "{\"total\":0,\"log\":[]}", "fl:day:2026-08-06": "{\"items\":{},\"custom\":[]}", "zeGroceryWant": "[{\"id\":\"w-1787715035429-xsdv\",\"text\":\"WMP Sunglasses\",\"price\":49},{\"id\":\"w-1787715094019-jpq7\",\"text\":\"Helimix\",\"price\":25}]"};
+  (function zdApplySeedOnce(){
+    if(localStorage.getItem('zdSeedApplied_v1')) return;
+    Object.keys(ZD_SEED_DATA).forEach(function(k){
+      if(localStorage.getItem(k) === null){
+        localStorage.setItem(k, ZD_SEED_DATA[k]);
+      }
+    });
+    localStorage.setItem('zdSeedApplied_v1', '1');
+  })();
+
+(async function boot(){
     await zdSyncPullAll();
     document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
     loadHomeDaily();
@@ -8775,6 +10473,10 @@
     chInit();
     hyInit();
     hbInit();
+    tdSeedModules3to7();
+    tdPrefixModulesASM();
+    tdSeedWPC470();
+    tdSeedFIN461();
     tdInit();
     grInit();
     dcInit();
