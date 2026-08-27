@@ -1006,6 +1006,25 @@
 
     .qk-modal{max-width:none;width:calc(100vw - 24px);}
     .qk-overlay{padding:12px;}
+
+    /* ---------- Phone overflow hardening ----------
+       A phone viewport is much narrower than anything this layout was originally checked
+       against, and two very common causes of "text/content cut off" are (1) flex/grid
+       children that refuse to shrink below their content's natural width (their default
+       min-width is `auto`, not 0, so a long line pushes the row wider than the screen and
+       the overflow gets clipped/hidden rather than wrapped) and (2) long unbroken strings
+       (URLs, filenames, long category names) that don't wrap. These rules fix both,
+       globally, for every card/modal/row rather than chasing each one individually. */
+    .card, .grid, .grid > *, .qk-modal-body, .qk-modal-body *, .main, .bottom-nav{
+      min-width:0;
+    }
+    .qk-modal-body, .card{
+      overflow-wrap:anywhere;
+    }
+    /* Anything genuinely too wide to reflow (wide tables/grids of fixed-width cells)
+       scrolls horizontally inside its own box instead of overflowing the page or being
+       silently clipped by a parent's overflow:hidden. */
+    .qk-modal-body table{ display:block; overflow-x:auto; max-width:100%; }
   }
 
   /* ---------- Small phone (≤430px): month-style calendar grids (day number + a few small
@@ -2725,6 +2744,10 @@
      icon, reached through the same qk-modal overlay the rest of the app already uses. ---------- */
   function zdOpenMoreSheet(){
     const items = [
+      { view:'fitness-log', label:'Log Workout', icon:'📝' },
+      { view:'fitness-routines', label:'Routines', icon:'🏋️' },
+      { view:'fitness-analytics', label:'Fitness Analytics', icon:'📊' },
+      { view:'fitness-archive', label:'Fitness Archive', icon:'🗄️' },
       { view:'lifestyle', label:'Lifestyle', icon:'🌿' },
       { view:'hygiene', label:'Hygiene', icon:'🧼' },
       { view:'chores', label:'Chores', icon:'🧹' },
